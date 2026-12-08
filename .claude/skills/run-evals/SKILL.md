@@ -1,0 +1,42 @@
+---
+name: run-evals
+description: Run and read Lorekeeper evals (retrieval, cost projection, dialogue model comparison). Use when the user asks to measure retrieval quality, compare models, estimate cost, check a change for regressions, or update evals/results. Live model runs cost money and need the user's explicit go-ahead.
+---
+
+# Run evals
+
+Three evals, from cheapest to most expensive. Start with the cheapest one that can answer the question.
+
+| question | command | cost |
+|---|---|---|
+| Did a lore/chunking/retriever change help or hurt? | `dotnet run --project src/Lorekeeper.Evals -- retrieval --min-recall3 0.90` | free |
+| What does a conversation cost per model, with and without caching? | `dotnet run --project src/Lorekeeper.Evals -- cost` | free |
+| Does the dialogue harness still work end to end? | `dotnet run --project src/Lorekeeper.Evals -- dialogue --offline` | free |
+| Which model should serve `npc-dialogue`? | `dotnet run --project src/Lorekeeper.Evals -- dialogue --models A,B --repeats 3 --max-usd 1.00` | real money |
+
+## Before a live run
+
+1. Get the user's yes for this run in this conversation. Tell them the models, the number of trials
+   (models x cases x repeats) and the `--max-usd` cap. The run stops itself at the cap and reports partial results.
+2. Check that each model has a price in `config/pricing.json`. The run refuses unpriced models before spending anything.
+3. Use `--tags` to narrow a re-run to the cases you are investigating. An LLM judge (`--judge MODEL`) adds cost; its
+   spend is reported separately.
+
+## Reading the reports
+
+- Retrieval: `evals/results/retrieval.md`. **R@3** is the share of questions whose evidence is in the top 3 chunks
+  (what the NPC sees). Compare tokens injected too: they are paid on every call. The **Production** line must
+  match **Recommended**, or ADR-0003 must say why not.
+- Dialogue: `evals/.runs/<run-id>/report.md` plus `trials.jsonl`. Read the failures before the table. With 16
+  cases x 3 repeats, a 5-point gap is noise; the selection rule uses a paired McNemar test for that reason.
+  Zero-tolerance tags (`restraint`, `injection`) disqualify a model on a single failure.
+- An `--offline` report says nothing about any model. Never quote its numbers.
+
+## After a run that backs a decision
+
+- Copy the report to `evals/results/` and commit it together with the change it justifies.
+- Update the ADR: ADR-0003 for retrieval, ADR-0004 for the model, including the run id and the date.
+- If the model behind `npc-dialogue` changes, edit `src/Lorekeeper.Gateway/appsettings.json`. No game build is needed.
+
+Do not change a threshold in `SelectionRule` or `RetrievalEval.Recommend` after seeing the results it would decide.
+If the rule is wrong, change it in the ADR first, with the reason, and then rerun.
