@@ -58,6 +58,11 @@ dotnet_diagnostic.CA1512.severity = none
 dotnet_diagnostic.CA1513.severity = none
 dotnet_diagnostic.CA1720.severity = none   # ParameterType mirrors JSON Schema type names on purpose
 
+[src/Lorekeeper.{Core,Wire}/**.cs]
+# These analyzers suggest APIs that netstandard2.1 (Unity) does not have.
+dotnet_diagnostic.CA2016.severity = none
+dotnet_diagnostic.CA2263.severity = none
+
 [tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none   # Test_Method_Names_With_Underscores
 dotnet_diagnostic.CA2201.severity = none

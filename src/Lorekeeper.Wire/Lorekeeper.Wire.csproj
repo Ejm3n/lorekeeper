@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- JSON formats shared by Unity and .NET: gateway contract, catalog, pricing. Newtonsoft because Unity ships it as a package. -->
+  <PropertyGroup>
+    <UnityPlugin>true</UnityPlugin>
+    <RootNamespace>Lorekeeper.Wire</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Lorekeeper.Core\Lorekeeper.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+</Project>
