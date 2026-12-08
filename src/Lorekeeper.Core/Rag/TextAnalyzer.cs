@@ -54,7 +54,7 @@ namespace Lorekeeper.Core.Rag
 
             if (token.EndsWith("ies", StringComparison.Ordinal) && token.Length > 4)
             {
-                return string.Concat(token.AsSpan(0, token.Length - 3), "y");
+                return token.Substring(0, token.Length - 3) + "y";
             }
 
             if (token.EndsWith("ches", StringComparison.Ordinal)

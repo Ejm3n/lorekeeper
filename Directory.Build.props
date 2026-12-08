@@ -10,18 +10,8 @@
     <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
   </PropertyGroup>
 
-  <!--
-    Projects that ship into Unity set <UnityPlugin>true</UnityPlugin>.
-    They target netstandard2.1 and C# 9 so the same DLL loads in Mono and IL2CPP
-    and nothing newer than Unity's compiler understands leaks into their public API.
-  -->
-  <PropertyGroup Condition="'$(UnityPlugin)' == 'true'">
-    <TargetFramework>netstandard2.1</TargetFramework>
-    <LangVersion>9.0</LangVersion>
-    <ImplicitUsings>disable</ImplicitUsings>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(UnityPlugin)' != 'true'">
+  <!-- Server-side defaults. Projects that ship into Unity override them with build/UnityPlugin.props. -->
+  <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>

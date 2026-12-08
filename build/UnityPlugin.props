@@ -1,0 +1,14 @@
+<Project>
+  <!--
+    Imported at the top of every project that ships into Unity (Core, Wire). They target netstandard2.1 and C# 9,
+    so the same DLL loads in Mono and IL2CPP and nothing newer than Unity's compiler understands leaks into their
+    public API. This has to be an import from the project file: Directory.Build.props is evaluated before the
+    project body, so a property the project sets cannot switch its target framework there.
+  -->
+  <PropertyGroup>
+    <UnityPlugin>true</UnityPlugin>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+</Project>

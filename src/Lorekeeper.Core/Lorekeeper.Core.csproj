@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Engine- and vendor-agnostic domain: dialogue loop, tools, RAG, cost. No package references on purpose. -->
+  <Import Project="$(RepoRoot)build/UnityPlugin.props" />
   <PropertyGroup>
-    <UnityPlugin>true</UnityPlugin>
     <RootNamespace>Lorekeeper.Core</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
