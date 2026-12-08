@@ -30,3 +30,6 @@ unity/Assets/Plugins/Lorekeeper.meta
 
 # Eval scratch output (committed reports live in evals/results/)
 evals/.runs/
+
+# Personal Claude Code settings
+.claude/settings.local.json

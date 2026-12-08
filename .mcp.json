@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "lorekeeper": {
+      "type": "stdio",
+      "command": "dotnet",
+      "args": ["run", "--project", "src/Lorekeeper.Mcp", "--no-launch-profile"]
+    },
+    "unityMCP": {
+      "type": "http",
+      "url": "http://127.0.0.1:8080/mcp"
+    }
+  }
+}
