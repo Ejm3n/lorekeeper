@@ -1,0 +1,12 @@
+{
+  "name": "com.lorekeeper.client",
+  "version": "0.1.0",
+  "displayName": "Lorekeeper Client",
+  "description": "LLM-driven NPC dialogue for Unity. Thin adapters over Lorekeeper.Core and Lorekeeper.Wire: an HTTP transport to the Lorekeeper gateway, one composition root, and uGUI views. The game holds no API keys and no vendor SDKs.",
+  "unity": "6000.3",
+  "dependencies": {
+    "com.unity.nuget.newtonsoft-json": "3.2.2",
+    "com.unity.ugui": "2.0.0",
+    "com.unity.modules.unitywebrequest": "1.0.0"
+  }
+}
