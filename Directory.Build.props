@@ -1,0 +1,29 @@
+<Project>
+  <!-- Shared build settings. Every project in the repo inherits these. -->
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <Deterministic>true</Deterministic>
+    <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
+  </PropertyGroup>
+
+  <!--
+    Projects that ship into Unity set <UnityPlugin>true</UnityPlugin>.
+    They target netstandard2.1 and C# 9 so the same DLL loads in Mono and IL2CPP
+    and nothing newer than Unity's compiler understands leaks into their public API.
+  -->
+  <PropertyGroup Condition="'$(UnityPlugin)' == 'true'">
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(UnityPlugin)' != 'true'">
+    <TargetFramework>net9.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,63 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{json,yml,yaml,csproj,props,targets,md}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cs]
+# Style
+csharp_style_namespace_declarations = block_scoped:suggestion
+csharp_style_var_for_built_in_types = true:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_prefer_braces = true:warning
+dotnet_style_readonly_field = true:warning
+dotnet_sort_system_directives_first = true
+
+# Naming: _camelCase private fields
+dotnet_naming_rule.private_fields_underscore.symbols = private_fields
+dotnet_naming_rule.private_fields_underscore.style = underscore_camel
+dotnet_naming_rule.private_fields_underscore.severity = warning
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_style.underscore_camel.required_prefix = _
+dotnet_naming_style.underscore_camel.capitalization = camel_case
+
+# Analyzer noise that does not fit a game/runtime library
+dotnet_diagnostic.CA1062.severity = none   # null checks are done explicitly where it matters
+dotnet_diagnostic.CA1303.severity = none   # no localisation of exception messages
+dotnet_diagnostic.CA1848.severity = none   # LoggerMessage delegates: overkill for this size
+dotnet_diagnostic.CA2007.severity = none   # ConfigureAwait: Unity needs its sync context
+dotnet_diagnostic.CA1716.severity = none
+dotnet_diagnostic.CA1515.severity = none   # apps keep public types for tests
+dotnet_diagnostic.CA1305.severity = suggestion
+dotnet_diagnostic.CA1307.severity = suggestion
+dotnet_diagnostic.CA1310.severity = suggestion
+dotnet_diagnostic.CA1311.severity = suggestion
+dotnet_diagnostic.CA1304.severity = suggestion
+dotnet_diagnostic.CA1002.severity = suggestion
+dotnet_diagnostic.CA1031.severity = suggestion
+dotnet_diagnostic.CA1819.severity = suggestion
+dotnet_diagnostic.CA2227.severity = suggestion
+dotnet_diagnostic.CA1724.severity = suggestion
+dotnet_diagnostic.CA1812.severity = suggestion
+dotnet_diagnostic.CA1852.severity = suggestion
+dotnet_diagnostic.IDE0005.severity = suggestion
+dotnet_diagnostic.CA5394.severity = none   # Random is fine for jitter and sampling, not crypto
+dotnet_diagnostic.CA1510.severity = none   # ThrowIfNull & co. do not exist in netstandard2.1 (Unity)
+dotnet_diagnostic.CA1512.severity = none
+dotnet_diagnostic.CA1513.severity = none
+dotnet_diagnostic.CA1720.severity = none   # ParameterType mirrors JSON Schema type names on purpose
+
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none   # Test_Method_Names_With_Underscores
+dotnet_diagnostic.CA2201.severity = none

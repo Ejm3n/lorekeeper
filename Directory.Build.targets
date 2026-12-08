@@ -1,0 +1,16 @@
+<Project>
+  <!--
+    Copies Unity-facing assemblies into the Unity project after a build:
+      dotnet build -c Release -p:SyncUnityPlugins=true
+    The destination is git-ignored: the DLLs are build output, not source.
+  -->
+  <Target Name="CopyToUnityPlugins"
+          AfterTargets="Build"
+          Condition="'$(UnityPlugin)' == 'true' AND '$(SyncUnityPlugins)' == 'true'">
+    <PropertyGroup>
+      <UnityPluginsDir>$(RepoRoot)unity/Assets/Plugins/Lorekeeper/</UnityPluginsDir>
+    </PropertyGroup>
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(UnityPluginsDir)" SkipUnchangedFiles="true" />
+    <Message Importance="high" Text="Lorekeeper: $(TargetFileName) -> $(UnityPluginsDir)" />
+  </Target>
+</Project>
