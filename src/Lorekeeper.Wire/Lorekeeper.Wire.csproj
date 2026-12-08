@@ -5,6 +5,9 @@
     <RootNamespace>Lorekeeper.Wire</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Lorekeeper.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Lorekeeper.Core\Lorekeeper.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
