@@ -5,29 +5,34 @@ using System.Linq;
 namespace Lorekeeper.Core.Rag
 {
     /// <summary>
-    /// The production retrieval setup, built in one place for the game, the evals and the MCP server.
-    /// ADR-0003 records why it is "heading-aware chunks + hybrid BM25/hashing" (see evals/results/retrieval.md).
+    /// The production retrieval setup, defined in one place for the game, the evals and the MCP server.
+    /// ADR-0003 records why it is "paragraph-packed heading chunks + BM25": on our lore that config ties
+    /// for the best Recall@3 and injects the fewest tokens; the hashing-vector and hybrid variants did not
+    /// earn their extra cost (see evals/results/retrieval.md, which also checks this config as a CI gate).
     /// </summary>
     public static class LoreIndex
     {
-        public const int ChunkTokens = 160;
+        public const int ChunkTokens = 64;
 
-        public static IReadOnlyList<Chunk> Chunk(IEnumerable<LoreDocument> documents, IChunker chunker) =>
-            documents.SelectMany(chunker.Split).ToList();
+        public static IChunker CreateChunker() => new HeadingChunker(HeuristicTokenEstimator.Instance, ChunkTokens);
 
-        public static IRetriever Build(IEnumerable<LoreDocument> documents)
+        public static IRetriever CreateRetriever(IReadOnlyList<Chunk> chunks) => new Bm25Retriever(chunks);
+
+        public static IReadOnlyList<Chunk> Chunk(IEnumerable<LoreDocument> documents, IChunker chunker)
         {
             if (documents == null)
             {
                 throw new ArgumentNullException(nameof(documents));
             }
 
-            var chunks = Chunk(documents, new HeadingChunker(HeuristicTokenEstimator.Instance, ChunkTokens));
-            return new HybridRetriever(new IRetriever[]
+            if (chunker == null)
             {
-                new Bm25Retriever(chunks),
-                new VectorRetriever(chunks, new HashingEmbedder(), "hashing-512"),
-            });
+                throw new ArgumentNullException(nameof(chunker));
+            }
+
+            return documents.SelectMany(chunker.Split).ToList();
         }
+
+        public static IRetriever Build(IEnumerable<LoreDocument> documents) => CreateRetriever(Chunk(documents, CreateChunker()));
     }
 }
