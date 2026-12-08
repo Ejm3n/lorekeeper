@@ -81,6 +81,11 @@ namespace Lorekeeper.Core.Dialogue
 
         public string SystemPrompt => _systemPrompt;
 
+        /// <summary>Answers one player line.</summary>
+        /// <remarks>
+        /// If a model call fails, the exception propagates and history records <see cref="NpcPersona.FallbackLine"/>
+        /// as the NPC's answer, so callers should show that line. The next line then continues a valid conversation.
+        /// </remarks>
         public async Task<DialogueTurn> RespondAsync(string playerText, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(playerText))
@@ -125,7 +130,20 @@ namespace Lorekeeper.Core.Dialogue
                     _options.Effort,
                     CachePolicy.StablePrefixAndHistory,
                     lastRound ? ToolChoice.None : ToolChoice.Auto);
-                var response = await _llm.CompleteAsync(request, cancellationToken);
+                ChatResponse response;
+                try
+                {
+                    response = await _llm.CompleteAsync(request, cancellationToken);
+                }
+                catch
+                {
+                    // The player's line, and any tool results, are already in history. Close the exchange with the
+                    // fallback line the caller shows instead, so history stays append-only, roles keep alternating,
+                    // and the next turn still sees the tools that ran.
+                    _history.Append(ChatMessage.Assistant(Persona.FallbackLine));
+                    throw;
+                }
+
                 usage += response.Usage;
                 models.Add(response.Model);
 

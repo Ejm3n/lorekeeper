@@ -163,6 +163,49 @@ public class NpcAgentTests
     }
 
     [Test]
+    public async Task A_failed_call_closes_the_exchange_with_the_fallback_line_the_player_was_shown()
+    {
+        var llm = new ScriptedLlmClient((_, call) => call == 0
+            ? Task.FromException<ChatResponse>(new LlmException("Gateway unreachable", isTransient: true))
+            : Task.FromResult(Responses.Text("The flood took it.")));
+        var (agent, _, _) = Create(llm);
+
+        await Assert.ThrowsAsync<LlmException>(() => agent.RespondAsync("What happened to the bell tower?"));
+        await agent.RespondAsync("What happened to the bell tower?");
+
+        var messages = llm.Requests[1].Messages;
+        Assert.Multiple(() =>
+        {
+            Assert.That(messages.Select(m => m.Role), Is.EqualTo(new[] { ChatRole.User, ChatRole.Assistant, ChatRole.User }));
+            Assert.That(messages[1].Content.OfType<TextBlock>().Single().Text, Is.EqualTo(TestWorld.Maren().FallbackLine));
+        });
+    }
+
+    [Test]
+    public async Task A_call_that_fails_after_a_tool_ran_keeps_the_tool_result_in_history()
+    {
+        var llm = new ScriptedLlmClient((_, call) => call switch
+        {
+            0 => Task.FromResult(Responses.ToolCall("call_1", "give_item", ("item_id", "salt-bread"))),
+            1 => Task.FromException<ChatResponse>(new LlmException("Gateway unreachable", isTransient: true)),
+            _ => Task.FromResult(Responses.Text("Eat, traveller.")),
+        });
+        var (agent, world, _) = Create(llm);
+
+        await Assert.ThrowsAsync<LlmException>(() => agent.RespondAsync("I am starving."));
+        await agent.RespondAsync("Did you hear me?");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(world.PlayerInventory, Does.Contain("salt-bread"), "the tool ran before the failure");
+            Assert.That(
+                llm.Requests[2].Messages.Select(m => m.Role),
+                Is.EqualTo(new[] { ChatRole.User, ChatRole.Assistant, ChatRole.User, ChatRole.Assistant, ChatRole.User }),
+                "the model still sees that it handed over the bread");
+        });
+    }
+
+    [Test]
     public async Task Rejects_a_second_line_while_the_first_is_still_being_answered()
     {
         var gate = new TaskCompletionSource<ChatResponse>();
