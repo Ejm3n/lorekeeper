@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Engine- and vendor-agnostic domain: dialogue loop, tools, RAG, cost. No package references on purpose. -->
+  <PropertyGroup>
+    <UnityPlugin>true</UnityPlugin>
+    <RootNamespace>Lorekeeper.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Lorekeeper.Tests" />
+  </ItemGroup>
+</Project>
