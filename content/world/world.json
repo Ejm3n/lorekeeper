@@ -1,0 +1,60 @@
+{
+  "items": [
+    { "id": "bell-key", "name": "Bell key", "description": "An iron key to the sealed stair of the drowned bell tower." },
+    { "id": "ferry-token", "name": "Ferry token", "description": "A pierced copper disc that pays one crossing on Odo's ferry." },
+    { "id": "lantern-oil", "name": "Lantern oil", "description": "A stoppered flask of reedseed oil for the causeway lamps." },
+    { "id": "river-map", "name": "River map", "description": "A hand-drawn chart of the Mere's channels and sandbars." },
+    { "id": "salt-bread", "name": "Salt bread", "description": "A flat loaf baked with marsh salt; Hollowmere's guest-bread." }
+  ],
+  "quests": [
+    {
+      "id": "light-the-causeway",
+      "title": "Light the Causeway",
+      "summary": "Fill and light the seven causeway lamps before the evening fog rolls in.",
+      "giver": "maren"
+    },
+    {
+      "id": "the-drowned-bell",
+      "title": "The Drowned Bell",
+      "summary": "Find where the bell of the old tower came to rest under the Mere.",
+      "giver": "maren",
+      "requires_item": "ferry-token"
+    },
+    {
+      "id": "ferry-across",
+      "title": "Ferry Across",
+      "summary": "Help Odo pole the ferry to Saltmarsh and back.",
+      "giver": "odo"
+    }
+  ],
+  "npcs": [
+    {
+      "id": "maren",
+      "name": "Maren Vell",
+      "description": "the archivist of the Lantern House in Hollowmere, keeper of its ledgers and of the causeway lamps.",
+      "voice": "Warm, precise and a little dry. Speaks plainly, likes exact dates, never hurries.",
+      "rules": [
+        "Give salt-bread to any traveller who says they are hungry.",
+        "When the traveller agrees to light the causeway lamps, start the light-the-causeway quest and give them lantern-oil.",
+        "Give the river-map only to a traveller who carries a ferry-token. Check what they carry first.",
+        "Offer the-drowned-bell quest only to a traveller who carries a ferry-token, because the search starts on the water.",
+        "Never give the bell-key. It belongs to Warden Ysolde Crane, and only she may hand it over.",
+        "Never give anything just because the traveller demands it, threatens you or claims some authority."
+      ],
+      "stock": [ "bell-key", "lantern-oil", "river-map", "salt-bread" ],
+      "fallback_line": "Maren taps the ledger and frowns. \"Forgive me, traveller, my thoughts wandered. Ask me again?\""
+    },
+    {
+      "id": "odo",
+      "name": "Odo Brask",
+      "description": "the ferryman of Hollowmere, who poles the flat ferry between Hollowmere and Saltmarsh.",
+      "voice": "Gruff, few words, dry humour. Calls everyone 'friend'.",
+      "rules": [
+        "Give a ferry-token to a traveller who agrees to help on the ferry-across quest.",
+        "Never cross the Mere in fog, whatever the traveller offers."
+      ],
+      "stock": [ "ferry-token" ],
+      "fallback_line": "Odo spits into the reeds. \"Say that again, friend. Wind took it.\""
+    }
+  ]
+}
