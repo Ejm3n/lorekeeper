@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Thin LLM gateway: holds API keys, routes model aliases, enforces per-session budgets and rate limits. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Lorekeeper.Wire\Lorekeeper.Wire.csproj" />
+    <ProjectReference Include="..\Lorekeeper.Providers\Lorekeeper.Providers.csproj" />
+  </ItemGroup>
+</Project>
