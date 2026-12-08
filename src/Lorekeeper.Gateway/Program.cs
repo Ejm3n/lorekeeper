@@ -13,7 +13,3 @@ app.MapGet("/healthz", () => Results.Ok());
 app.MapChat(options);
 app.Run();
 
-/// <summary>Entry point; public so integration tests can host the gateway in memory.</summary>
-public partial class Program
-{
-}

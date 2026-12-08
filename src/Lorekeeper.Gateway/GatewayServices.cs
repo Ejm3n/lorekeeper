@@ -9,6 +9,9 @@ using Lorekeeper.Wire.Json;
 
 namespace Lorekeeper.Gateway;
 
+/// <summary>The vendor clients by provider name ("anthropic", "openai"); a provider without a key is absent.</summary>
+public sealed record VendorClients(IReadOnlyDictionary<string, ILlmClient> ByProvider);
+
 /// <summary>The gateway's composition root: every service is created and wired here, nowhere else.</summary>
 public static class GatewayServices
 {
@@ -19,8 +22,9 @@ public static class GatewayServices
         services.AddMemoryCache();
         services.AddSingleton(_ => PriceTableJson.Parse(File.ReadAllText(options.PricingFile ?? FileContent.Discover().PricingFile)));
 
-        // The routed vendor client. Tests replace this one registration with a fake; everything else stays real.
-        services.AddSingleton<ILlmClient>(_ => CreateRoutedClient(options, ProviderClients.FromEnvironment()));
+        // Vendor SDK clients are the only registration tests replace; routing, metering and HTTP stay real.
+        services.AddSingleton(_ => new VendorClients(ProviderClients.FromEnvironment()));
+        services.AddSingleton<ILlmClient>(sp => CreateRoutedClient(options, sp.GetRequiredService<VendorClients>().ByProvider));
         services.AddSingleton<MeteredChatService>();
 
         services.AddRateLimiter(limiter =>
