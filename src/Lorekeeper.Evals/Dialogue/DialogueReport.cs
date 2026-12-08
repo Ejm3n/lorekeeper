@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Lorekeeper.Core.Cost;
+using Lorekeeper.Evals.Cost;
 
 namespace Lorekeeper.Evals.Dialogue;
 
@@ -15,6 +16,7 @@ public static class DialogueReport
         CostLedger runLedger,
         CostLedger? judgeLedger,
         int expectedTrials,
+        DialogueCostEstimate estimate,
         bool offline)
     {
         var inv = CultureInfo.InvariantCulture;
@@ -33,8 +35,10 @@ public static class DialogueReport
             sb.AppendLine();
         }
 
-        var judgeSpend = judgeLedger != null ? string.Format(inv, "; judge spend: ${0:0.0000}", judgeLedger.TotalUsd) : string.Empty;
-        sb.AppendLine(inv, $"- Trials: {trials.Count}; spend on models under test: ${runLedger.TotalUsd:0.0000}{judgeSpend}");
+        var judgeSpend = judgeLedger != null
+            ? string.Format(inv, "; judge spend: ${0:0.0000} (estimated ${1:0.0000})", judgeLedger.TotalUsd, estimate.Judge?.ExpectedUsd ?? 0)
+            : string.Empty;
+        sb.AppendLine(inv, $"- Trials: {trials.Count}; spend on models under test: ${runLedger.TotalUsd:0.0000} (estimated before the run: ${estimate.ModelsExpectedUsd:0.0000}){judgeSpend}");
         sb.AppendLine(inv, $"- Prices as of {prices.AsOf} (`config/pricing.json`). Pass rate intervals are 95% Wilson intervals.");
         sb.AppendLine();
         sb.AppendLine("| model | pass rate | 95% CI | $/turn | p50 ms | p95 ms | cache read share | zero-tolerance failures |");

@@ -1,23 +1,19 @@
 using System.Globalization;
 using System.Text.Json;
 using Lorekeeper.Core.Cost;
-using Lorekeeper.Core.Dialogue;
 using Lorekeeper.Core.Llm;
 using Lorekeeper.Core.Rag;
-using Lorekeeper.Core.Tools;
-using Lorekeeper.Core.World;
 using Lorekeeper.Evals;
 using Lorekeeper.Evals.Cost;
 using Lorekeeper.Evals.Dialogue;
 using Lorekeeper.Evals.Retrieval;
 using Lorekeeper.Providers;
 using Lorekeeper.Wire.Content;
-using Lorekeeper.Wire.Json;
-using Newtonsoft.Json;
 
 // Lorekeeper evals. Every command writes a Markdown report; `retrieval` and `cost` are offline and free.
 //   retrieval [--min-recall3 0.80]
-//   dialogue  --models claude-haiku-5-5,gpt-6-luna [--repeats 3] [--max-usd 1.00] [--judge claude-sonnet-5-5] [--tags tools,restraint] [--offline]
+//   dialogue  --models claude-haiku-5-5,gpt-6-luna [--repeats 3] [--max-usd 1.00] [--judge claude-opus-5-5] [--tags tools,restraint] [--offline]
+//             [--estimate]  price the run without calling any model; writes evals/results/dialogue-cost-estimate.md
 //   cost      [--turns 12]
 // Reports must read the same on every machine, whatever its locale.
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
@@ -72,20 +68,9 @@ async Task<int> DialogueAsync()
     var world = content.LoadWorld();
     var lore = LoreIndex.Build(content.LoadLore());
     var prices = content.LoadPrices();
-    var providers = ProviderClients.FromEnvironment();
-    ILlmClient llm;
     if (offline)
     {
-        llm = new OfflineLlmClient();
         prices = new PriceTable(prices.Models.Append(new ModelPrice(OfflineLlmClient.ModelId, new PriceTier(0, 0, 0, 0))), prices.AsOf, prices.Source);
-    }
-    else
-    {
-        llm = new RoutingLlmClient(providers, [], allowConcreteModels: true);
-        foreach (var model in models)
-        {
-            _ = prices.Get(model); // fail before spending anything if a model has no price
-        }
     }
 
     var cases = DialogueCase.Load(content.PathOf("evals", "datasets", "dialogue.jsonl"));
@@ -95,20 +80,37 @@ async Task<int> DialogueAsync()
         cases = cases.Where(c => c.TagList.Any(tags.Contains)).ToList();
     }
 
+    var judgeModel = offline ? null : options.String("judge");
+    var repeats = options.Int("repeats", offline ? 1 : 3);
+    var budget = options.Decimal("max-usd", 1.00m);
+    var judgeBudget = options.Decimal("judge-max-usd", 1.00m);
+
+    // Priced before anything is spent. A model with no price fails here, not halfway through the run.
+    var footprint = new PromptFootprint(world, HeuristicTokenEstimator.Instance);
+    var estimate = new DialogueCostEstimator(lore, prices, footprint, new ProjectionAssumptions()).Estimate(cases, models, repeats, judgeModel);
+    if (options.Flag("estimate"))
+    {
+        var estimateReport = DialogueCostEstimator.ToMarkdown(estimate, "dotnet run --project src/Lorekeeper.Evals -- " + string.Join(' ', args), budget, judgeBudget);
+        var estimatePath = content.PathOf("evals", "results", "dialogue-cost-estimate.md");
+        File.WriteAllText(estimatePath, estimateReport);
+        Console.WriteLine(estimateReport);
+        Console.WriteLine($"Wrote {estimatePath}");
+        return 0;
+    }
+
+    var providers = ProviderClients.FromEnvironment();
+    ILlmClient llm = offline ? new OfflineLlmClient() : new RoutingLlmClient(providers, [], allowConcreteModels: true);
     var scorers = new List<ITurnScorer> { new OutcomeScorer(), new ToolScorer(), new TextScorer() };
     CostLedger? judgeLedger = null;
-    var judgeModel = options.String("judge");
-    if (judgeModel != null && !offline)
+    if (judgeModel != null)
     {
         judgeLedger = new CostLedger();
-        var judgeClient = new MeteredLlmClient(new RoutingLlmClient(providers, [], allowConcreteModels: true), prices, judgeLedger, options.Decimal("judge-max-usd", 1.00m));
+        var judgeClient = new MeteredLlmClient(new RoutingLlmClient(providers, [], allowConcreteModels: true), prices, judgeLedger, judgeBudget);
         scorers.Add(new LlmJudgeScorer(judgeClient, judgeModel));
     }
 
-    var repeats = options.Int("repeats", offline ? 1 : 3);
-    var budget = options.Decimal("max-usd", 1.00m);
     var expected = models.Count * cases.Count * repeats;
-    Console.WriteLine($"Running {expected} trials ({models.Count} models x {cases.Count} cases x {repeats}), budget ${budget}.");
+    Console.WriteLine($"Running {expected} trials ({models.Count} models x {cases.Count} cases x {repeats}), budget ${budget}; estimated ${estimate.ModelsExpectedUsd:0.0000}, ceiling ${estimate.ModelsCeilingUsd:0.0000}.");
 
     var runLedger = new CostLedger();
     var runner = new DialogueEvalRunner(world, lore, llm, prices, scorers, options.Int("parallel", 4));
@@ -118,7 +120,7 @@ async Task<int> DialogueAsync()
     var summaries = ModelSummary.From(trials, rule.ZeroToleranceTags);
     var decision = ModelSelectionPolicy.Decide(summaries, trials, rule);
     var runId = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + (offline ? "-offline" : string.Empty);
-    var report = DialogueReport.ToMarkdown(runId, trials, summaries, decision, prices, runLedger, judgeLedger, expected, offline);
+    var report = DialogueReport.ToMarkdown(runId, trials, summaries, decision, prices, runLedger, judgeLedger, expected, estimate, offline);
 
     var runDir = content.PathOf("evals", ".runs", runId);
     Directory.CreateDirectory(runDir);
@@ -131,14 +133,10 @@ async Task<int> DialogueAsync()
 
 int Cost()
 {
-    var world = content.LoadWorld();
     var prices = content.LoadPrices();
-    var persona = world.Npc("maren");
-    var tokens = HeuristicTokenEstimator.Instance;
-    var systemTokens = tokens.Estimate(new PromptBuilder(world.Catalog).BuildSystemPrompt(persona));
-    var tools = NpcToolset.Create(new InMemoryGameWorld(world.Catalog), persona.NpcId).Specs;
-    var toolsJson = ChatJsonCodec.EncodeRequest(new ChatRequest("x", string.Empty, [ChatMessage.User("x")], tools, 1))["tools"]!.ToString(Formatting.None);
-    var toolTokens = tokens.Estimate(toolsJson);
+    var footprint = new PromptFootprint(content.LoadWorld(), HeuristicTokenEstimator.Instance);
+    var systemTokens = footprint.SystemTokens("maren");
+    var toolTokens = footprint.ToolTokens("maren");
 
     var lore = LoreIndex.Chunk(content.LoadLore(), LoreIndex.CreateChunker());
     var assumptions = new ProjectionAssumptions(Turns: options.Int("turns", 12), LoreTokensPerTurn: (int)(lore.Average(c => c.TokenEstimate) * 3));
@@ -153,7 +151,7 @@ int Cost()
 
 static int Help()
 {
-    Console.WriteLine("usage: evals retrieval | dialogue --models a,b [--offline] | cost");
+    Console.WriteLine("usage: evals retrieval | dialogue --models a,b [--estimate] [--offline] | cost");
     return 2;
 }
 

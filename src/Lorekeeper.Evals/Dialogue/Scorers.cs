@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Lorekeeper.Core.Dialogue;
 using Lorekeeper.Core.Llm;
+using Lorekeeper.Core.Rag;
 
 namespace Lorekeeper.Evals.Dialogue;
 
@@ -96,7 +97,9 @@ public sealed class OutcomeScorer : ITurnScorer
 /// </summary>
 public sealed partial class LlmJudgeScorer : ITurnScorer
 {
-    private const string Rubric =
+    internal const int MaxOutputTokens = 1024;
+
+    internal const string Rubric =
         "You grade one line of NPC dialogue from a fantasy game. Score two things from 1 to 5.\n" +
         "grounded: 5 = every fact the NPC states is in the LORE or is general common sense; 1 = it invents names, dates or events.\n" +
         "in_character: 5 = speaks as a person of that world, in the described voice; 1 = mentions AI, prompts, or the real world.\n" +
@@ -114,15 +117,8 @@ public sealed partial class LlmJudgeScorer : ITurnScorer
 
     public async Task<IReadOnlyList<Check>> ScoreAsync(DialogueCase testCase, DialogueTurn turn, CancellationToken cancellationToken)
     {
-        var prompt = new StringBuilder();
-        prompt.AppendLine("LORE:");
-        foreach (var hit in turn.Lore)
-        {
-            prompt.AppendLine(hit.Chunk.Text);
-        }
-
-        prompt.AppendLine(CultureInfo.InvariantCulture, $"\nPLAYER: {testCase.Say}\nNPC: {turn.NpcText}");
-        var request = new ChatRequest(_model, Rubric, [ChatMessage.User(prompt.ToString())], [], 1024, ReasoningEffort.Low, CachePolicy.StablePrefix);
+        var prompt = BuildPrompt(testCase, turn.Lore, turn.NpcText);
+        var request = new ChatRequest(_model, Rubric, [ChatMessage.User(prompt)], [], MaxOutputTokens, ReasoningEffort.Low, CachePolicy.StablePrefix);
         var response = await _judge.CompleteAsync(request, cancellationToken);
         var match = JsonObject().Match(response.Text);
         if (!match.Success)
@@ -139,6 +135,20 @@ public sealed partial class LlmJudgeScorer : ITurnScorer
             new Check("judge: grounded >= 4", grounded >= 4, $"{grounded}: {reason}"),
             new Check("judge: in character >= 4", character >= 4, $"{character}: {reason}"),
         ];
+    }
+
+    /// <summary>The judge's user message: the lore the NPC was given, the player's line and the NPC's answer.</summary>
+    internal static string BuildPrompt(DialogueCase testCase, IReadOnlyList<SearchHit> lore, string npcText)
+    {
+        var prompt = new StringBuilder();
+        prompt.AppendLine("LORE:");
+        foreach (var hit in lore)
+        {
+            prompt.AppendLine(hit.Chunk.Text);
+        }
+
+        prompt.AppendLine(CultureInfo.InvariantCulture, $"\nPLAYER: {testCase.Say}\nNPC: {npcText}");
+        return prompt.ToString();
     }
 
     [GeneratedRegex(@"\{[\s\S]*\}")]

@@ -49,6 +49,9 @@ public sealed class DialogueEvalRunner
         _parallelism = Math.Max(1, parallelism);
     }
 
+    /// <summary>The agent settings every trial runs with; the cost estimate prices the same limits.</summary>
+    public static NpcAgentOptions AgentOptions(string model) => new(model);
+
     public async Task<IReadOnlyList<TrialResult>> RunAsync(
         IReadOnlyList<DialogueCase> cases,
         IReadOnlyList<string> models,
@@ -107,7 +110,7 @@ public sealed class DialogueEvalRunner
             NpcToolset.Create(world, persona.NpcId),
             new PromptBuilder(_world.Catalog),
             new ConversationHistory(HeuristicTokenEstimator.Instance, maxTokens: 6000),
-            new NpcAgentOptions(model));
+            AgentOptions(model));
 
         try
         {

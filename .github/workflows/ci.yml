@@ -29,6 +29,11 @@ jobs:
       - name: Cost projection
         run: dotnet run --project src/Lorekeeper.Evals -c Release --no-build -- cost
 
+      - name: Dialogue eval cost estimate (the ADR-0004 run plan, no model calls)
+        run: >-
+          dotnet run --project src/Lorekeeper.Evals -c Release --no-build --
+          dialogue --estimate --models claude-haiku-5-5,gpt-6-luna,claude-sonnet-5-5,gpt-6.1-terra --repeats 3 --judge claude-opus-5-5
+
       - name: Committed eval results match the code
         run: git diff --exit-code -- evals/results
 

@@ -4,10 +4,11 @@
 |---|---|---|---|
 | retrieval | `datasets/retrieval.jsonl` | `results/retrieval.md` | free, deterministic |
 | cost projection | `config/pricing.json` + the real system prompt and tools | `results/cost-projection.md` | free |
+| dialogue cost estimate | `datasets/dialogue.jsonl` + `config/pricing.json` | `results/dialogue-cost-estimate.md` | free, no model calls |
 | dialogue | `datasets/dialogue.jsonl` | `.runs/<id>/report.md` + `trials.jsonl` | live models: real money, capped by `--max-usd` |
 
-The commands are in `AGENTS.md` and in the `run-evals` skill. CI regenerates both `results/` files and fails if
-they differ from what is committed, so a committed number always matches the committed code.
+The commands are in `AGENTS.md` and in the `run-evals` skill. CI regenerates the three free `results/` files and
+fails if they differ from what is committed, so a committed number always matches the committed code.
 
 ## Retrieval cases
 

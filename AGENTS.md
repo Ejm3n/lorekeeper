@@ -12,6 +12,7 @@ dotnet test tests/Lorekeeper.Tests                                   # no keys, 
 dotnet run --project src/Lorekeeper.Evals -- retrieval --min-recall3 0.90   # free, deterministic
 dotnet run --project src/Lorekeeper.Evals -- cost                    # free
 dotnet run --project src/Lorekeeper.Evals -- dialogue --offline      # free: tests the harness, not a model
+dotnet run --project src/Lorekeeper.Evals -- dialogue --estimate --models A,B   # free: prices a live run
 ```
 
 A live eval (`dialogue --models ...`) **costs money**. Run it only when the user asks you to in this conversation,
