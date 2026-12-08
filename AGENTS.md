@@ -29,8 +29,9 @@ always with `--max-usd`, and tell them the cap before you start. A live eval nev
 | `Lorekeeper.Evals` | net9.0 | Wire, Providers | retrieval, dialogue and cost evals |
 | `Lorekeeper.Mcp` | net9.0 | Wire, MCP SDK | tools for coding agents |
 
-Core and Wire are copied into the Unity project as DLLs, so they stay on C# 9: no records, no `init`, no
-file-scoped namespaces, no package references in Core. Vendor SDKs and API keys live only on the gateway.
+Core and Wire are copied into the Unity package as DLLs, so they stay on netstandard2.1 and C# 9
+(`build/UnityPlugin.props`): no records, no `init`, no file-scoped namespaces, no package references in Core.
+Vendor SDKs and API keys live only on the gateway.
 
 ## Rules that are easy to break
 
@@ -48,6 +49,9 @@ file-scoped namespaces, no package references in Core. Vendor SDKs and API keys 
   `Program.cs`, and production retrieval is built only by `LoreIndex`. Do not add a second construction path.
 
 ## Unity
+
+The client is the UPM package `unity/com.lorekeeper.client`; a Unity project adds it by path. It holds adapters
+only. Logic goes in Core or Wire, where the tests and evals can reach it. The `unity-setup` skill has the steps.
 
 - Never edit Unity-serialized files by hand: `.unity`, `.prefab`, `.asset`, `.meta`, `.mat`, `.controller`,
   `ProjectSettings/*`, `Packages/manifest.json` and the rest. A hook blocks file edits to them.

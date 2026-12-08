@@ -57,6 +57,7 @@ dotnet run --project src/Lorekeeper.Gateway                                # ref
 | Measuring | `src/Lorekeeper.Evals`, `evals/` | Retrieval: Recall@k and MRR over a chunker × retriever grid. Dialogue: models × cases × repeats under a spend cap, Wilson intervals, a paired McNemar test, and a selection rule written before the data. Every live run is priced first from its real prompts. |
 | Decisions | `docs/adr/` | Each decision cites the numbers it rests on and the command that reproduces them. |
 | Agents | `AGENTS.md`, `.claude/`, `.mcp.json`, `src/Lorekeeper.Mcp` | Repo rules for any agent. Skills for recurring workflows. Review, eval-analysis and lore subagents. A hook that blocks hand edits to Unity YAML. An MCP server that gives agents the NPCs' own retriever and price table. |
+| Unity client | `unity/com.lorekeeper.client` | Adapters only: a UnityWebRequest transport, one composition root, uGUI views. The game runs the same `NpcAgent`, retriever and lore files the evals measure, and holds no keys. |
 | Service design | `src/Lorekeeper.Gateway` | Keys never reach the client. Per-session and per-process budgets, rate limiting, and status codes that tell the client whether to retry. Startup fails on a route without a key or a price. |
 
 ## Results so far
@@ -87,12 +88,28 @@ $5.07 if every trial hit the agent's limits, so the $1.00 cap bounds the worst c
 $0.58, nearly 3× the run, which is why the judge is opt-in. The offline run checks the harness: its scripted
 fake fails 11 of 16 cases, which shows the scorers do catch failures.
 
+## Unity client
+
+`unity/com.lorekeeper.client` is a UPM package. A Unity 6 project adds it by path, and one build copies in what
+it runs on:
+
+```sh
+dotnet build Lorekeeper.sln -c Release -p:SyncUnityPlugins=true   # Core + Wire DLLs and content/ into the package
+```
+
+- `LorekeeperClient` is the one composition root. It builds the gateway client with retries, the lore index over
+  the same files the retrieval eval scored, and the world, and it hands each NPC its `NpcAgent`.
+- `UnityWebRequestTransport` implements Wire's `IHttpTransport`. Core never leaves Unity's main thread (no
+  `ConfigureAwait(false)`), so requests are created where Unity requires them.
+- `NpcDialogueView` and `WorldStateView` are uGUI views. A tool call that changes the world raises an event, and
+  the inventory redraws.
+
+Checked in Unity 6000.3: it compiles with no warnings. In Play mode with the gateway stopped, the NPC answers
+with its fallback line after the retries. Against a local stub of the gateway protocol, a tool call hands over
+the item and the inventory updates. The scene is built through the Unity MCP server (`unity-setup` skill).
+
 ## Not done
 
-- **Unity client.** Core and Wire build as netstandard2.1 / C# 9 DLLs and `-p:SyncUnityPlugins=true` copies them
-  into `unity/Assets/Plugins`. The Unity project, scene and MonoBehaviour adapters are not created. By this
-  repo's rules all Unity work goes through the Unity MCP server, and no Unity editor was available.
-  `.claude/skills/unity-setup` lists the steps.
 - **.NET 10.** The server-side projects target net9.0, the SDK on the machine this was built on. Moving them to
   the current LTS is a one-line change in `Directory.Build.props` and `global.json`.
 - Player authentication. The session header attributes spend; it is not a security boundary.
