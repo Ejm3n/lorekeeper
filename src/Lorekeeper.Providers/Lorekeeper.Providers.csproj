@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- ILlmClient adapters over the official vendor SDKs. Server-side only: never shipped to the game client. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Lorekeeper.Core\Lorekeeper.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Lorekeeper.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Anthropic" Version="13.18.0" />
+    <PackageReference Include="OpenAI" Version="2.15.0" />
+  </ItemGroup>
+</Project>
