@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Offline retrieval evals, dialogue evals against real models, cost projections. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Lorekeeper.Wire\Lorekeeper.Wire.csproj" />
+    <ProjectReference Include="..\Lorekeeper.Providers\Lorekeeper.Providers.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Lorekeeper.Tests" />
+  </ItemGroup>
+</Project>
