@@ -1,16 +1,34 @@
 <Project>
   <!--
-    Copies Unity-facing assemblies into the Unity project after a build:
-      dotnet build -c Release -p:SyncUnityPlugins=true
-    The destination is git-ignored: the DLLs are build output, not source.
+    Copies what the Unity client needs into its UPM package after a build:
+      dotnet build Lorekeeper.sln -c Release -p:SyncUnityPlugins=true
+    Unity-facing assemblies go to Plugins/, game content to Runtime/Resources/Lorekeeper/.
+    Both destinations are git-ignored: they are copies, and src/ and content/ stay the only source.
   -->
+  <PropertyGroup>
+    <UnityPackageDir>$(RepoRoot)unity/com.lorekeeper.client/</UnityPackageDir>
+  </PropertyGroup>
+
   <Target Name="CopyToUnityPlugins"
           AfterTargets="Build"
           Condition="'$(UnityPlugin)' == 'true' AND '$(SyncUnityPlugins)' == 'true'">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(UnityPackageDir)Plugins/" SkipUnchangedFiles="true" />
+    <Message Importance="high" Text="Lorekeeper: $(TargetFileName) -> $(UnityPackageDir)Plugins/" />
+  </Target>
+
+  <!-- Content travels with the assembly that parses it (UnityContent=true), so it is copied once per build. -->
+  <Target Name="CopyContentToUnity"
+          AfterTargets="Build"
+          Condition="'$(UnityContent)' == 'true' AND '$(SyncUnityPlugins)' == 'true'">
     <PropertyGroup>
-      <UnityPluginsDir>$(RepoRoot)unity/Assets/Plugins/Lorekeeper/</UnityPluginsDir>
+      <UnityContentDir>$(UnityPackageDir)Runtime/Resources/Lorekeeper/</UnityContentDir>
     </PropertyGroup>
-    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(UnityPluginsDir)" SkipUnchangedFiles="true" />
-    <Message Importance="high" Text="Lorekeeper: $(TargetFileName) -> $(UnityPluginsDir)" />
+    <ItemGroup>
+      <UnityLore Include="$(RepoRoot)content/lore/*.md" />
+      <UnityWorld Include="$(RepoRoot)content/world/world.json" />
+    </ItemGroup>
+    <Copy SourceFiles="@(UnityLore)" DestinationFolder="$(UnityContentDir)Lore/" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(UnityWorld)" DestinationFolder="$(UnityContentDir)" SkipUnchangedFiles="true" />
+    <Message Importance="high" Text="Lorekeeper: content/ -> $(UnityContentDir)" />
   </Target>
 </Project>

@@ -13,20 +13,12 @@ TestResults/
 *.env
 appsettings.*.local.json
 
-# Unity (project lives in unity/)
-unity/[Ll]ibrary/
-unity/[Tt]emp/
-unity/[Oo]bj/
-unity/[Bb]uild/
-unity/[Bb]uilds/
-unity/[Ll]ogs/
-unity/[Uu]ser[Ss]ettings/
-unity/[Mm]emoryCaptures/
-unity/*.csproj
-unity/*.sln
-# Build output synced from src/ by Directory.Build.targets
-unity/Assets/Plugins/Lorekeeper/
-unity/Assets/Plugins/Lorekeeper.meta
+# Unity client package. A Unity project adds unity/com.lorekeeper.client by path; the project itself is not here.
+# Copies synced from src/ and content/ by Directory.Build.targets, and the .meta files Unity makes for them:
+unity/com.lorekeeper.client/Plugins/
+unity/com.lorekeeper.client/Plugins.meta
+unity/com.lorekeeper.client/Runtime/Resources/
+unity/com.lorekeeper.client/Runtime/Resources.meta
 
 # Eval scratch output (committed reports live in evals/results/)
 evals/.runs/

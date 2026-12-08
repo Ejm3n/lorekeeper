@@ -2,6 +2,7 @@
   <!-- JSON formats shared by Unity and .NET: gateway contract, catalog, pricing. Newtonsoft because Unity ships it as a package. -->
   <PropertyGroup>
     <UnityPlugin>true</UnityPlugin>
+    <UnityContent>true</UnityContent>
     <RootNamespace>Lorekeeper.Wire</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
