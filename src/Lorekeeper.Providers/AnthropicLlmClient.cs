@@ -113,13 +113,13 @@ internal static class AnthropicMapper
         var usage = message.Usage;
         return new Llm.ChatResponse(
             blocks,
-            MapStopReason(message.StopReason?.ToString()),
+            MapStopReason(message.StopReason?.Raw()),
             new Llm.TokenUsage(
                 usage.InputTokens,
                 usage.OutputTokens,
                 usage.CacheReadInputTokens ?? 0,
                 usage.CacheCreationInputTokens ?? 0),
-            message.Model.ToString() ?? string.Empty,
+            message.Model.Raw(),
             latency);
     }
 
