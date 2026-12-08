@@ -1,0 +1,48 @@
+name: live-evals
+
+# Manual only: this spends real money. Keys live in the "live-evals" environment, which should require a reviewer.
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: Comma-separated model ids (each must be priced in config/pricing.json)
+        required: true
+        default: claude-haiku-5-5,gpt-6-luna,claude-sonnet-5-5,gpt-6.1-terra
+      repeats:
+        description: Trials per case and model
+        required: true
+        default: "3"
+      max_usd:
+        description: Hard spend cap for the whole run
+        required: true
+        default: "1.00"
+
+permissions:
+  contents: read
+
+jobs:
+  dialogue:
+    runs-on: ubuntu-latest
+    environment: live-evals
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 9.0.x
+
+      # Inputs go through env, never straight into the script, so they cannot inject shell.
+      - name: Dialogue eval
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          MODELS: ${{ inputs.models }}
+          REPEATS: ${{ inputs.repeats }}
+          MAX_USD: ${{ inputs.max_usd }}
+        run: dotnet run --project src/Lorekeeper.Evals -c Release -- dialogue --models "$MODELS" --repeats "$REPEATS" --max-usd "$MAX_USD"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: dialogue-eval
+          path: evals/.runs/

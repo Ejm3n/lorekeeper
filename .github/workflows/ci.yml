@@ -1,0 +1,36 @@
+name: ci
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-evals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Build (warnings are errors)
+        run: dotnet build Lorekeeper.sln -c Release
+
+      - name: Test
+        run: dotnet test tests/Lorekeeper.Tests -c Release --no-build
+
+      - name: Retrieval eval (quality gate on the production config)
+        run: dotnet run --project src/Lorekeeper.Evals -c Release --no-build -- retrieval --min-recall3 0.90
+
+      - name: Cost projection
+        run: dotnet run --project src/Lorekeeper.Evals -c Release --no-build -- cost
+
+      - name: Committed eval results match the code
+        run: git diff --exit-code -- evals/results
+
+      - name: Dialogue eval harness (offline fake model, no keys)
+        run: dotnet run --project src/Lorekeeper.Evals -c Release --no-build -- dialogue --offline
