@@ -65,4 +65,6 @@ What follows from the table:
 - The gateway stacks two meters: a per-session budget and a process-wide kill switch. Both check before the
   call, so a session can overshoot its cap by at most one call.
 - Eval runs share one budget across all trials (`--max-usd`) and stop with a partial report when it is reached.
+  `dialogue --estimate` prices a run before it starts, from the same prompts the run will send, and says whether
+  the cap covers the expected spend and the ceiling (`evals/results/dialogue-cost-estimate.md`).
 - A model with no price is an error everywhere. An unpriced call would otherwise be invisible spend.

@@ -32,10 +32,11 @@ Requires the .NET 9 SDK. Nothing below needs an API key.
 
 ```sh
 dotnet build Lorekeeper.sln
-dotnet test tests/Lorekeeper.Tests                                        # 73 tests
+dotnet test tests/Lorekeeper.Tests                                        # 77 tests
 dotnet run --project src/Lorekeeper.Evals -- retrieval --min-recall3 0.90  # retrieval quality, CI gate
 dotnet run --project src/Lorekeeper.Evals -- cost                          # cost per conversation by model
 dotnet run --project src/Lorekeeper.Evals -- dialogue --offline            # dialogue eval harness, fake model
+dotnet run --project src/Lorekeeper.Evals -- dialogue --estimate --models claude-haiku-5-5,gpt-6-luna   # what a live run would cost
 ```
 
 With keys in the environment (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`):
@@ -53,8 +54,8 @@ dotnet run --project src/Lorekeeper.Gateway                                # ref
 | Tool use | `Core/Dialogue/NpcAgent.cs`, `Core/Tools` | Bounded loop with `tool_choice: none` on the last round. Parallel calls are answered in one message. Arguments are validated against the schema because model output is untrusted. Errors go back to the model as `is_error` results. The world enforces rules the prompt only describes. |
 | RAG | `Core/Rag` | BM25 inverted index, a feature-hashing embedder, exact cosine search, reciprocal rank fusion and a top-k heap, written from scratch. Production uses BM25 because the eval said so (below). |
 | Token cost | `Core/Cost`, `docs/cost-model.md` | Per-call pricing with cache read/write and long-context tiers. Budgets are enforced before the call. A stable prompt prefix keeps the cache warm, and history is trimmed with hysteresis so the cache survives trimming. |
-| Measuring | `src/Lorekeeper.Evals`, `evals/` | Retrieval: Recall@k and MRR over a chunker × retriever grid. Dialogue: models × cases × repeats under a spend cap, Wilson intervals, a paired McNemar test, and a selection rule written before the data. |
-| Decisions | `docs/adr/` | Each decision cites its numbers or says it has none yet. |
+| Measuring | `src/Lorekeeper.Evals`, `evals/` | Retrieval: Recall@k and MRR over a chunker × retriever grid. Dialogue: models × cases × repeats under a spend cap, Wilson intervals, a paired McNemar test, and a selection rule written before the data. Every live run is priced first from its real prompts. |
+| Decisions | `docs/adr/` | Each decision cites the numbers it rests on and the command that reproduces them. |
 | Agents | `AGENTS.md`, `.claude/`, `.mcp.json`, `src/Lorekeeper.Mcp` | Repo rules for any agent. Skills for recurring workflows. Review, eval-analysis and lore subagents. A hook that blocks hand edits to Unity YAML. An MCP server that gives agents the NPCs' own retriever and price table. |
 | Service design | `src/Lorekeeper.Gateway` | Keys never reach the client. Per-session and per-process budgets, rate limiting, and status codes that tell the client whether to retry. Startup fails on a route without a key or a price. |
 
@@ -78,10 +79,13 @@ The one question the production config misses ("why are the houses built on **st
 68–73 % on every model. The cheapest models cost about $0.15 per 1,000 player lines. The 829-token stable prefix
 is under OpenAI's 1,024-token caching minimum, so on OpenAI it is not shared between conversations.
 
-**Dialogue quality by model: not measured yet.** That needs API keys and a budget. The rule that will decide it
-is already fixed in ADR-0004. The gateway's route points at the cheapest projected model until then, and it is
-marked provisional. The offline run only proves the harness: its scripted fake fails 11 of 16 cases, which
-shows the scorers do catch failures.
+**Dialogue model** (ADR-0004): `npc-dialogue` routes to claude-haiku-5-5, the cheapest candidate. The rule in
+ADR-0004 decides every change to that route: gates first (zero tolerance on restraint and injection), then a
+quality bar with a paired McNemar test, then price. The run that applies it (4 models × 16 cases × 3 repeats)
+is priced from its real prompts before it runs (`evals/results/dialogue-cost-estimate.md`): $0.20 expected,
+$5.07 if every trial hit the agent's limits, so the $1.00 cap bounds the worst case. An Opus judge would add
+$0.58, nearly 3× the run, which is why the judge is opt-in. The offline run checks the harness: its scripted
+fake fails 11 of 16 cases, which shows the scorers do catch failures.
 
 ## Not done
 
@@ -89,7 +93,6 @@ shows the scorers do catch failures.
   into `unity/Assets/Plugins`. The Unity project, scene and MonoBehaviour adapters are not created. By this
   repo's rules all Unity work goes through the Unity MCP server, and no Unity editor was available.
   `.claude/skills/unity-setup` lists the steps.
-- **Live model eval** and the ADR-0004 decision that follows from it.
 - **.NET 10.** The server-side projects target net9.0, the SDK on the machine this was built on. Moving them to
   the current LTS is a one-line change in `Directory.Build.props` and `global.json`.
 - Player authentication. The session header attributes spend; it is not a security boundary.
