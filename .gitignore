@@ -13,7 +13,7 @@ TestResults/
 *.env
 appsettings.*.local.json
 
-# Unity client package. A Unity project adds unity/com.lorekeeper.client by path; the project itself is not here.
+# Unity client package. The demo project unity/LorekeeperDemo adds it by path and has its own .gitignore.
 # Copies synced from src/ and content/ by Directory.Build.targets, and the .meta files Unity makes for them:
 unity/com.lorekeeper.client/Plugins/
 unity/com.lorekeeper.client/Plugins.meta
