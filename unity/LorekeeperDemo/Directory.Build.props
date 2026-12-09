@@ -1,0 +1,7 @@
+<Project>
+  <!--
+    Unity generates the .csproj files in this folder for IDEs and sets their framework and C# version itself.
+    This file stops MSBuild's upward search, so they do not inherit the repo's server settings
+    (net9.0, implicit usings, analyzers as errors) from the root Directory.Build.props.
+  -->
+</Project>

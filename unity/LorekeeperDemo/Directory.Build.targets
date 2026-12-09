@@ -1,0 +1,4 @@
+<Project>
+  <!-- Stops MSBuild's upward search: the root Directory.Build.targets syncs src/ builds into the package and
+       has nothing to do with the projects Unity generates here. See Directory.Build.props. -->
+</Project>
