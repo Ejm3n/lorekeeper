@@ -24,10 +24,12 @@ the lines that use a tool, and the second call re-reads everything the first one
 
 The design keeps that prefix cacheable (see `docs/architecture.md`, "Prompt cache invariants"):
 
-- The 829-token stable prefix (system prompt + tool definitions) is identical for every conversation with the
-  same NPC, so under steady traffic it is read from cache even on the first line. This holds on Anthropic,
-  whose minimum cacheable prompt for current models is 512 tokens. On OpenAI the automatic cache needs
-  1,024 tokens, so the prefix is not shared between conversations, though history still caches within one.
+- The stable prefix (system prompt + tool definitions), an estimated 829 tokens, is identical for every
+  conversation with the same NPC, so under steady traffic it is read from cache even on the first line. This
+  holds on Anthropic, whose minimum cacheable prompt for current models is 512 tokens. On OpenAI the automatic
+  cache needs 1,024 tokens, so the prefix is not shared between conversations, though history still caches
+  within one. The 829 is ~4 characters per token; an error of 25 % would cross 1,024, so it is the first number
+  to check against the `cache_read` tokens of a live run.
 - History is append-only, and trimming happens in large steps (down to 60 % of the window), so most lines reuse
   the previous prefix.
 
@@ -63,7 +65,8 @@ What follows from the table:
 - `MeteredLlmClient` prices each response by the model that actually served it, including snapshot ids such as
   `claude-haiku-5-5-20261001`, and records it in a `CostLedger`.
 - The gateway stacks two meters: a per-session budget and a process-wide kill switch. Both check before the
-  call, so a session can overshoot its cap by at most one call.
+  call, so a session can overshoot its cap by the calls already in flight when it is reached: one, for a client
+  that waits for each answer, as `NpcAgent` does per NPC.
 - Eval runs share one budget across all trials (`--max-usd`) and stop with a partial report when it is reached.
   `dialogue --estimate` prices a run before it starts, from the same prompts the run will send, and says whether
   the cap covers the expected spend and the ceiling (`evals/results/dialogue-cost-estimate.md`).

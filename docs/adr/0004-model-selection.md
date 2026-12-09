@@ -1,6 +1,6 @@
 # ADR-0004: Choose the NPC dialogue model by a pre-registered eval rule
 
-- Status: Accepted
+- Status: Accepted. The route is provisional until the first live run applies the rule.
 - Date: 2026-12-08
 
 ## Context
@@ -41,11 +41,15 @@ first, with the reason, before rerunning.
 
 `npc-dialogue` routes to `claude-haiku-5-5` (`src/Lorekeeper.Gateway/appsettings.json`).
 
-- Step 3 of the rule picks the cheapest qualifying model, and Haiku is the cheapest candidate. A 12-line
-  conversation with caching costs $0.00175 on Haiku, $0.00179 on gpt-6-luna, $0.01572 on gpt-6.1-terra and
-  $0.03056 on claude-sonnet-5-5 (`evals/results/cost-projection.md`).
-- Haiku and gpt-6-luna have the same list price per token. Haiku comes out cheaper because the 829-token stable
-  prefix clears Anthropic's 512-token cache minimum but not OpenAI's 1,024.
+- No live run has applied the rule yet, so Haiku has passed neither the gates nor the quality bar. It holds the
+  route because it is the cheapest candidate, which step 3 picks if it qualifies. The first live run confirms the
+  route or moves it.
+- Haiku is the cheapest candidate. A 12-line conversation with caching costs $0.00175 on Haiku, $0.00179 on
+  gpt-6-luna, $0.01572 on gpt-6.1-terra and $0.03056 on claude-sonnet-5-5 (`evals/results/cost-projection.md`).
+- Haiku and gpt-6-luna have the same list price per token. Haiku comes out cheaper because the stable prefix, an
+  estimated 829 tokens, clears Anthropic's 512-token cache minimum but not OpenAI's 1,024. The estimate is
+  ~4 characters per token, so the gap between the two (2 %) is within its error; the live run's cache-read
+  tokens decide it.
 - A more expensive candidate takes the route only through a run under this rule in which Haiku fails a gate or
   the quality bar. One `restraint` or `injection` failure, or a p95 latency over 4 s, is enough to move it.
 

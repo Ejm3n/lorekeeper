@@ -1,8 +1,8 @@
 # Lorekeeper
 
 NPCs for a Unity game that talk through an LLM and act in the world through tool calls. Answers are grounded in
-the game's lore by retrieval, every token is priced, and the model is chosen by an eval with a written decision
-rule.
+the game's lore by retrieval, every token is priced, and the model is chosen by a decision rule written before
+the eval that applies it.
 
 The point of the repository is the engineering around the model: a provider-neutral core that runs inside Unity,
 a gateway that keeps keys and spend off the client, evals that produce numbers you can act on, and a codebase
@@ -77,16 +77,19 @@ The one question the production config misses ("why are the houses built on **st
 `IEmbedder` seam is there for it (ADR-0003).
 
 **Cost** (`evals/results/cost-projection.md`, 12-line conversation, estimated tokens): caching cuts the bill by
-68–73 % on every model. The cheapest models cost about $0.15 per 1,000 player lines. The 829-token stable prefix
-is under OpenAI's 1,024-token caching minimum, so on OpenAI it is not shared between conversations.
+68–73 % on every model. The cheapest models cost about $0.15 per 1,000 player lines. The stable prefix is an
+estimated 829 tokens, under OpenAI's 1,024-token caching minimum, so on OpenAI it is not shared between
+conversations. The estimate is ~4 characters per token, and an error of 25 % would cross that minimum, so the
+first live run's cache-read tokens are what settle it.
 
-**Dialogue model** (ADR-0004): `npc-dialogue` routes to claude-haiku-5-5, the cheapest candidate. The rule in
-ADR-0004 decides every change to that route: gates first (zero tolerance on restraint and injection), then a
-quality bar with a paired sign test over cases, then price. The run that applies it (4 models × 16 cases × 3 repeats)
-is priced from its real prompts before it runs (`evals/results/dialogue-cost-estimate.md`): $0.20 expected,
-$5.07 if every trial hit the agent's limits, so the $1.00 cap bounds the worst case. An Opus judge would add
-$0.58, nearly 3× the run, which is why the judge is opt-in. The offline run checks the harness: its scripted
-fake fails 11 of 16 cases, which shows the scorers do catch failures.
+**Dialogue model** (ADR-0004): `npc-dialogue` routes to claude-haiku-5-5 provisionally. It is the cheapest
+candidate, so the rule picks it if it qualifies, but no live run has applied the rule yet. The rule decides every
+change to that route: gates first (zero tolerance on restraint and injection), then a quality bar with a paired
+sign test over cases, then price. The run that applies it (4 models × 16 cases × 3 repeats) is priced from its
+real prompts before it runs (`evals/results/dialogue-cost-estimate.md`): $0.20 expected, $5.07 if every trial
+hit the agent's limits, so the $1.00 cap bounds the worst case. An Opus judge would add $0.58, nearly 3× the
+run, which is why the judge is opt-in. The offline run checks the harness: its scripted fake fails 11 of 16
+cases, which shows the scorers do catch failures.
 
 ## Unity client
 
@@ -113,4 +116,10 @@ the item and the inventory updates. The scene is built through the Unity MCP ser
 
 - **.NET 10.** The server-side projects target net9.0, the SDK on the machine this was built on. Moving them to
   the current LTS is a one-line change in `Directory.Build.props` and `global.json`.
-- Player authentication. The session header attributes spend; it is not a security boundary.
+- **The live dialogue eval.** It is priced at $0.20 expected under a $1.00 cap
+  (`evals/results/dialogue-cost-estimate.md`) and has not been run. Until it is, the model choice rests on price,
+  and every cost figure here on estimated tokens rather than the usage a provider reports.
+- **Player authentication.** The session header attributes spend; it is not a security boundary. A client that
+  rotates session ids escapes the per-session budget and rate limit, and can exhaust the process budget, which
+  stops dialogue for every player (ADR-0001). The gateway does refuse anything but the game's NPC prompts, so
+  this is denial of service, not free use of the model.

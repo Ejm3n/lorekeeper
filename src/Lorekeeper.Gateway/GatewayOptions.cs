@@ -10,7 +10,7 @@ public sealed class GatewayOptions
     /// <summary>The only models a client may use, by alias. Changing a model here ships without a game build.</summary>
     public List<ModelRoute> Routes { get; init; } = [];
 
-    /// <summary>Spend cap per player session. Checked before each call, so one call can overshoot it.</summary>
+    /// <summary>Spend cap per player session. Checked before each call, so the calls in flight when it is reached overshoot it.</summary>
     public decimal SessionBudgetUsd { get; init; } = 0.25m;
 
     /// <summary>Kill switch for the whole process: once reached, every call fails until restart or a higher cap.</summary>
