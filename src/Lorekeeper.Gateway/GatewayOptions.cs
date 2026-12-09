@@ -28,4 +28,10 @@ public sealed class GatewayOptions
 
     /// <summary>Price table path; defaults to config/pricing.json in the repository.</summary>
     public string? PricingFile { get; init; }
+
+    /// <summary>
+    /// World definition path; defaults to content/world/world.json in the repository. The gateway serves only the
+    /// NPC prompts built from it, so it must be the same file the game build ships.
+    /// </summary>
+    public string? WorldFile { get; init; }
 }

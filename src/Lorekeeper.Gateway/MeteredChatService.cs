@@ -23,8 +23,8 @@ public sealed class GatewayRequestException : Exception
 }
 
 /// <summary>
-/// The gateway's spend policy around the routed model client: only configured aliases, a server-side output cap,
-/// a budget per session and a process-wide kill switch. Both budgets reuse <see cref="MeteredLlmClient"/>,
+/// The gateway's spend policy around the routed model client: only configured aliases, only the game's NPC prompts
+/// (<see cref="NpcPromptAllowlist"/>), a server-side output cap, a budget per session and a process-wide kill switch. Both budgets reuse <see cref="MeteredLlmClient"/>,
 /// the same meter the evals use, so the gateway and the eval reports price calls identically.
 /// </summary>
 public sealed partial class MeteredChatService
@@ -34,13 +34,21 @@ public sealed partial class MeteredChatService
     private readonly IMemoryCache _sessions;
     private readonly GatewayOptions _options;
     private readonly HashSet<string> _aliases;
+    private readonly NpcPromptAllowlist _prompts;
     private readonly ILogger<MeteredChatService> _log;
     private readonly object _sessionGate = new();
 
-    public MeteredChatService(ILlmClient routed, PriceTable prices, IMemoryCache sessions, GatewayOptions options, ILogger<MeteredChatService> log)
+    public MeteredChatService(
+        ILlmClient routed,
+        PriceTable prices,
+        NpcPromptAllowlist prompts,
+        IMemoryCache sessions,
+        GatewayOptions options,
+        ILogger<MeteredChatService> log)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(prices);
+        ArgumentNullException.ThrowIfNull(prompts);
         if (options.Routes.Count == 0)
         {
             throw new InvalidOperationException("Gateway:Routes is empty; configure at least one model alias.");
@@ -53,6 +61,7 @@ public sealed partial class MeteredChatService
         }
 
         _prices = prices;
+        _prompts = prompts;
         _sessions = sessions;
         _options = options;
         _log = log;
@@ -74,6 +83,11 @@ public sealed partial class MeteredChatService
         if (request.MaxOutputTokens > _options.MaxOutputTokens)
         {
             throw new GatewayRequestException($"max_output_tokens {request.MaxOutputTokens} is above the gateway cap of {_options.MaxOutputTokens}.");
+        }
+
+        if (_prompts.Refusal(request) is { } refusal)
+        {
+            throw new GatewayRequestException(refusal);
         }
 
         var ledger = SessionLedger(sessionId);

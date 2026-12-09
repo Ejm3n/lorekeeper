@@ -15,7 +15,7 @@ sequenceDiagram
     A->>A: history.Append(user turn: lore + escaped player text)
     loop up to MaxToolRounds + 1 calls
         A->>G: ChatRequest(alias, system, window, tools, tool_choice)
-        G->>G: alias → model, output cap, budgets
+        G->>G: alias → model, NPC prompt check, output cap, budgets
         G->>V: SDK call (cache breakpoints / automatic cache)
         V-->>G: content + usage
         G-->>A: ChatResponse (neutral JSON)
@@ -71,7 +71,7 @@ The bill depends on these, so they are tested:
 |---|---|---|
 | vendor 429 / 5xx / overload | Providers → Gateway | The SDK retries, then the gateway returns 503 with `Retry-After`. The client's `RetryingLlmClient` backs off. |
 | provider rejects the request | Gateway | 422 `upstream_error`. Not retried, since the same request would fail again. |
-| unknown alias, output cap exceeded, bad JSON | Gateway | 400 `bad_request` before any spend. |
+| unknown alias, output cap exceeded, bad JSON, a system prompt or tool set that is not one of the game's NPCs | Gateway | 400 `bad_request` before any spend. |
 | session or process budget reached | Gateway | 402 `budget_exceeded`. Never retried. |
 | client over its rate | Gateway | 429 `rate_limited` with `Retry-After`. |
 | invalid tool call from the model | Core | The tool does not run. The error goes back to the model as an `is_error` result so it can correct itself. |
@@ -80,6 +80,9 @@ The bill depends on these, so they are tested:
 ## Trust boundaries
 
 - **Keys** exist only in the gateway's environment. The Unity build contains none.
+- **Prompts** the gateway pays for are the game's own: the system prompt and tool definitions of a request must be
+  one NPC's, as `NpcPromptAllowlist` builds them from `world.json`. The messages are still the client's, as a
+  player's words have to be.
 - **Model output** is input. Tool arguments are checked against the schema (types, required fields, enums,
   unknown keys), and game rules are enforced by `IGameWorld`, not by the prompt.
 - **Player text** is escaped (`<` and `>`) and wrapped in `<player>` so it cannot close or open the prompt's own

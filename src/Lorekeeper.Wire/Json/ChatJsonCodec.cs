@@ -29,9 +29,23 @@ namespace Lorekeeper.Wire.Json
                 ["effort"] = Snake(request.Effort),
                 ["cache_policy"] = Snake(request.CachePolicy),
                 ["tool_choice"] = Snake(request.ToolChoice),
-                ["tools"] = new JArray(request.Tools.Select(EncodeTool)),
+                ["tools"] = EncodeTools(request.Tools),
                 ["messages"] = new JArray(request.Messages.Select(EncodeMessage)),
             };
+        }
+
+        /// <summary>
+        /// Tool definitions in their wire form. Two tool lists are the same tools exactly when they encode to the
+        /// same JSON, so the gateway compares a request's tools with the game's in this form.
+        /// </summary>
+        public static JArray EncodeTools(IEnumerable<ToolSpec> tools)
+        {
+            if (tools == null)
+            {
+                throw new ArgumentNullException(nameof(tools));
+            }
+
+            return new JArray(tools.Select(EncodeTool));
         }
 
         public static ChatRequest DecodeRequest(JObject json)

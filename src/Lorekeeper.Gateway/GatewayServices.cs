@@ -21,6 +21,7 @@ public static class GatewayServices
         services.AddSingleton(options);
         services.AddMemoryCache();
         services.AddSingleton(_ => PriceTableJson.Parse(File.ReadAllText(options.PricingFile ?? FileContent.Discover().PricingFile)));
+        services.AddSingleton(_ => new NpcPromptAllowlist(WorldJson.Parse(File.ReadAllText(options.WorldFile ?? FileContent.Discover().WorldFile))));
 
         // Vendor SDK clients are the only registration tests replace; routing, metering and HTTP stay real.
         services.AddSingleton(_ => new VendorClients(ProviderClients.FromEnvironment()));

@@ -58,7 +58,7 @@ dotnet run --project src/Lorekeeper.Gateway                                # ref
 | Decisions | `docs/adr/` | Each decision cites the numbers it rests on and the command that reproduces them. |
 | Agents | `AGENTS.md`, `.claude/`, `.mcp.json`, `src/Lorekeeper.Mcp` | Repo rules for any agent. Skills for recurring workflows. Review, eval-analysis and lore subagents. A hook that blocks hand edits to Unity YAML. An MCP server that gives agents the NPCs' own retriever and price table. |
 | Unity client | `unity/com.lorekeeper.client`, `unity/LorekeeperDemo` | Adapters only: a UnityWebRequest transport, one composition root, uGUI views. The game runs the same `NpcAgent`, retriever and lore files the evals measure, and holds no keys. |
-| Service design | `src/Lorekeeper.Gateway` | Keys never reach the client. Per-session and per-process budgets, rate limiting, and status codes that tell the client whether to retry. Startup fails on a route without a key or a price. |
+| Service design | `src/Lorekeeper.Gateway` | Keys never reach the client. The gateway pays only for the game's own NPC prompts, so it is not an open proxy to the model. Per-session and per-process budgets, rate limiting, and status codes that tell the client whether to retry. Startup fails on a route without a key or a price. |
 
 ## Results so far
 
