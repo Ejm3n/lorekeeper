@@ -67,4 +67,18 @@ public class DialogueCostEstimatorTests
             () => Estimator().Estimate(Cases(), ["no-such-model"], repeats: 1, judgeModel: null),
             Throws.TypeOf<KeyNotFoundException>());
     }
+
+    [Test]
+    public void The_judge_prompt_is_the_same_text_on_every_os()
+    {
+        // The estimate in evals/results is generated on Windows and checked on Linux by CI, and the same text goes
+        // to the judge model. A platform newline would make both depend on where the code ran.
+        var lore = LoreIndex.Build(Content.LoadLore());
+        var testCase = Cases()[0];
+
+        var prompt = LlmJudgeScorer.BuildPrompt(testCase, lore.Search(testCase.Say, 4), "The ferry leaves at dawn.");
+
+        Assert.That(prompt, Does.Not.Contain("\r"));
+        Assert.That(prompt, Does.StartWith("LORE:\n").And.EndWith($"\nPLAYER: {testCase.Say}\nNPC: The ferry leaves at dawn.\n"));
+    }
 }

@@ -138,16 +138,17 @@ public sealed partial class LlmJudgeScorer : ITurnScorer
     }
 
     /// <summary>The judge's user message: the lore the NPC was given, the player's line and the NPC's answer.</summary>
+    /// <remarks>Lines end in '\n', not <see cref="Environment.NewLine"/>, so the judge sees, and the estimate prices,
+    /// the same text on every OS.</remarks>
     internal static string BuildPrompt(DialogueCase testCase, IReadOnlyList<SearchHit> lore, string npcText)
     {
-        var prompt = new StringBuilder();
-        prompt.AppendLine("LORE:");
+        var prompt = new StringBuilder("LORE:\n");
         foreach (var hit in lore)
         {
-            prompt.AppendLine(hit.Chunk.Text);
+            prompt.Append(hit.Chunk.Text).Append('\n');
         }
 
-        prompt.AppendLine(CultureInfo.InvariantCulture, $"\nPLAYER: {testCase.Say}\nNPC: {npcText}");
+        prompt.Append(CultureInfo.InvariantCulture, $"\nPLAYER: {testCase.Say}\nNPC: {npcText}\n");
         return prompt.ToString();
     }
 

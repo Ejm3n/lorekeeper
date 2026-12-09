@@ -57,7 +57,7 @@ The estimate builds each case's real prompt and prices it call by call under eac
 | gpt-6.1-terra | 48 | $0.0858 | $1.4995 |
 | claude-sonnet-5-5 | 48 | $0.1031 | $3.2571 |
 | **models under test** | 192 | **$0.2030** | $5.0694 |
-| judge: claude-opus-5-5 | 192 | $0.5826 | $5.0017 |
+| judge: claude-opus-5-5 | 192 | $0.5815 | $5.0006 |
 
 - The $1.00 cap is 4.9× the expected spend. The ceiling assumes every trial makes 4 calls with 1,024 output
   tokens each. It is above the cap, so in the worst case the cap is what bounds the spend.

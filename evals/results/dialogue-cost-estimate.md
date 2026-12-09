@@ -17,10 +17,10 @@ retrieved lore, player line) is built by the game's code and priced call by call
 | gpt-6.1-terra | 48 | 63 | 72,045 | 15,360 | 5,670 | $0.0858 | $0.00179 | $1.4995 |
 | claude-sonnet-5-5 | 48 | 63 | 72,045 | 55,721 | 5,670 | $0.1031 | $0.00215 | $3.2571 |
 | **models under test** | 192 | 252 | | | | **$0.2030** | | $5.0694 |
-| judge: claude-opus-5-5 | 192 | 192 | 88,056 | 0 | 11,520 | $0.5826 | $0.00303 | $5.0017 |
+| judge: claude-opus-5-5 | 192 | 192 | 87,780 | 0 | 11,520 | $0.5815 | $0.00303 | $5.0006 |
 
 ## Spend caps
 
 - `--max-usd 1.00` is 4.9× the expected spend on the models under test. The ceiling ($5.0694) is above it, so in the worst case the cap is what stops the spend: the run ends early and the report marks it partial.
-- `--judge-max-usd 1.00` is 1.7× the judge's expected spend. The ceiling ($5.0017) is above it, so in the worst case the cap is what stops the spend: the run ends early and the report marks it partial.
-- The judge adds 287 % on top of the models under test. Judge prompts share only the rubric (128 tokens), under the 512-token cache minimum, so judge calls are priced without caching.
+- `--judge-max-usd 1.00` is 1.7× the judge's expected spend. The ceiling ($5.0006) is above it, so in the worst case the cap is what stops the spend: the run ends early and the report marks it partial.
+- The judge adds 286 % on top of the models under test. Judge prompts share only the rubric (128 tokens), under the 512-token cache minimum, so judge calls are priced without caching.
