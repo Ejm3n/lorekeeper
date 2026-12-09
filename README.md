@@ -57,7 +57,7 @@ dotnet run --project src/Lorekeeper.Gateway                                # ref
 | Measuring | `src/Lorekeeper.Evals`, `evals/` | Retrieval: Recall@k and MRR over a chunker × retriever grid. Dialogue: models × cases × repeats under a spend cap, Wilson intervals, a paired McNemar test, and a selection rule written before the data. Every live run is priced first from its real prompts. |
 | Decisions | `docs/adr/` | Each decision cites the numbers it rests on and the command that reproduces them. |
 | Agents | `AGENTS.md`, `.claude/`, `.mcp.json`, `src/Lorekeeper.Mcp` | Repo rules for any agent. Skills for recurring workflows. Review, eval-analysis and lore subagents. A hook that blocks hand edits to Unity YAML. An MCP server that gives agents the NPCs' own retriever and price table. |
-| Unity client | `unity/com.lorekeeper.client` | Adapters only: a UnityWebRequest transport, one composition root, uGUI views. The game runs the same `NpcAgent`, retriever and lore files the evals measure, and holds no keys. |
+| Unity client | `unity/com.lorekeeper.client`, `unity/LorekeeperDemo` | Adapters only: a UnityWebRequest transport, one composition root, uGUI views. The game runs the same `NpcAgent`, retriever and lore files the evals measure, and holds no keys. |
 | Service design | `src/Lorekeeper.Gateway` | Keys never reach the client. Per-session and per-process budgets, rate limiting, and status codes that tell the client whether to retry. Startup fails on a route without a key or a price. |
 
 ## Results so far
@@ -90,8 +90,9 @@ fake fails 11 of 16 cases, which shows the scorers do catch failures.
 
 ## Unity client
 
-`unity/com.lorekeeper.client` is a UPM package. A Unity 6 project adds it by path, and one build copies in what
-it runs on:
+`unity/com.lorekeeper.client` is a UPM package. `unity/LorekeeperDemo` is a Unity 6000.3 project that adds it by
+path and holds the demo scene, `Assets/Scenes/Lorekeeper.unity`. The DLLs and content the package runs on are
+build output, so build once before you open the project:
 
 ```sh
 dotnet build Lorekeeper.sln -c Release -p:SyncUnityPlugins=true   # Core + Wire DLLs and content/ into the package

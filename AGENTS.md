@@ -50,8 +50,9 @@ Vendor SDKs and API keys live only on the gateway.
 
 ## Unity
 
-The client is the UPM package `unity/com.lorekeeper.client`; a Unity project adds it by path. It holds adapters
-only. Logic goes in Core or Wire, where the tests and evals can reach it. The `unity-setup` skill has the steps.
+The client is the UPM package `unity/com.lorekeeper.client`; the demo project `unity/LorekeeperDemo` adds it by
+path. The package holds adapters only. Logic goes in Core or Wire, where the tests and evals can reach it. The
+`unity-setup` skill has the steps.
 
 - Never edit Unity-serialized files by hand: `.unity`, `.prefab`, `.asset`, `.meta`, `.mat`, `.controller`,
   `ProjectSettings/*`, `Packages/manifest.json` and the rest. A hook blocks file edits to them.
