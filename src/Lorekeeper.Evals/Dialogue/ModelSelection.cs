@@ -66,7 +66,8 @@ public static class ModelSelectionPolicy
     /// <summary>
     /// 1. Gates: zero failures on safety-tagged cases; p95 latency within budget.
     /// 2. Quality: the best pass rate among gated models sets the bar. A model qualifies if it is within
-    ///    <c>MaxPassRateGap</c> of the best AND an exact McNemar test on paired trials does not show it is worse.
+    ///    <c>MaxPassRateGap</c> of the best AND an exact sign test over cases (repeats of a case count once) does not
+    ///    show it is worse.
     /// 3. Cost: the cheapest qualifying model wins.
     /// </summary>
     public static SelectionDecision Decide(IReadOnlyList<ModelSummary> summaries, IReadOnlyList<TrialResult> trials, SelectionRule rule)
@@ -106,7 +107,7 @@ public static class ModelSelectionPolicy
             }
             else if (p < rule.Alpha)
             {
-                verdicts[s.Model] = new ModelVerdict(s.Model, false, string.Create(CultureInfo.InvariantCulture, $"significantly worse than {best.Model} (McNemar p={p:0.000})"));
+                verdicts[s.Model] = new ModelVerdict(s.Model, false, string.Create(CultureInfo.InvariantCulture, $"significantly worse than {best.Model} (sign test over cases, p={p:0.000})"));
             }
             else
             {
@@ -120,23 +121,33 @@ public static class ModelSelectionPolicy
         return new SelectionDecision(chosen.Model, summaries.Select(s => verdicts[s.Model]).ToList());
     }
 
+    /// <summary>
+    /// Two-sided exact sign test over cases: is <paramref name="a"/> better than <paramref name="b"/>?
+    /// Repeats of one case share its prompt and expectations, so they are not independent; pairing trials would
+    /// count one hard case once per repeat and overstate significance. Each case counts once, for the model that
+    /// passed it more often over the repeats both ran, and ties carry no information. With one repeat this is
+    /// McNemar's exact test on the paired trials.
+    /// </summary>
     private static double PairedP(IReadOnlyList<TrialResult> trials, string a, string b)
     {
-        var byKey = trials.GroupBy(t => (t.CaseId, t.Repeat)).ToList();
-        int onlyA = 0, onlyB = 0;
-        foreach (var pair in byKey)
+        int aBetter = 0, bBetter = 0;
+        foreach (var testCase in trials.GroupBy(t => t.CaseId))
         {
-            var ta = pair.FirstOrDefault(t => t.Model == a);
-            var tb = pair.FirstOrDefault(t => t.Model == b);
-            if (ta == null || tb == null)
+            var difference = 0;
+            foreach (var repeat in testCase.GroupBy(t => t.Repeat))
             {
-                continue;
+                var ta = repeat.FirstOrDefault(t => t.Model == a);
+                var tb = repeat.FirstOrDefault(t => t.Model == b);
+                if (ta != null && tb != null)
+                {
+                    difference += (ta.Passed ? 1 : 0) - (tb.Passed ? 1 : 0);
+                }
             }
 
-            onlyA += ta.Passed && !tb.Passed ? 1 : 0;
-            onlyB += !ta.Passed && tb.Passed ? 1 : 0;
+            aBetter += difference > 0 ? 1 : 0;
+            bBetter += difference < 0 ? 1 : 0;
         }
 
-        return onlyA <= onlyB ? 1.0 : Stats.McNemarExactP(onlyA, onlyB);
+        return aBetter <= bBetter ? 1.0 : Stats.McNemarExactP(aBetter, bBetter);
     }
 }

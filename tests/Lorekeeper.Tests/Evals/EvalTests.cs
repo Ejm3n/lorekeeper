@@ -74,6 +74,27 @@ public class ModelSelectionPolicyTests
         Assert.That(decision.Chosen, Is.EqualTo("expensive"));
         Assert.That(decision.Verdicts.Single(v => v.Model == "cheap").Reason, Does.Contain("zero-tolerance"));
     }
+
+    private static IEnumerable<TrialResult> Repeated(string model, decimal cost, int cases, int repeats, Func<int, int, bool> fails) =>
+        from c in Enumerable.Range(0, cases)
+        from r in Enumerable.Range(0, repeats)
+        select new TrialResult($"case{c}", ["lore"], model, r, !fails(c, r), [], cost, 500, 100, 10, 0, 0, 1, "text", string.Empty, null);
+
+    [Test]
+    public void Repeats_of_one_case_count_once_in_the_significance_test()
+    {
+        // Both runs fail 9 of 300 trials (3 %, inside the 5-point gap). Three cases failing on every repeat is three
+        // pieces of evidence (p = 0.25); nine different cases failing once each is nine (p = 2 * 0.5^9, about 0.004).
+        var sameCases = Decide(Repeated("expensive", 0.01m, 100, 3, (_, _) => false), Repeated("cheap", 0.001m, 100, 3, (c, _) => c < 3));
+        var spread = Decide(Repeated("expensive", 0.01m, 100, 3, (_, _) => false), Repeated("cheap", 0.001m, 100, 3, (c, r) => c < 9 && r == 0));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sameCases.Chosen, Is.EqualTo("cheap"), "a per-trial test would call this p = 0.004 and reject it");
+            Assert.That(spread.Chosen, Is.EqualTo("expensive"));
+            Assert.That(spread.Verdicts.Single(v => v.Model == "cheap").Reason, Does.Contain("significantly worse"));
+        });
+    }
 }
 
 public class DatasetTests

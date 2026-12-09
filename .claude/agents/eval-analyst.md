@@ -12,7 +12,8 @@ When given a report:
 
 1. Read the failures and the matching rows in `trials.jsonl` before the summary table. Group failures by cause
    (wrong tool, missing tool, ungrounded claim, broken persona, injection, refusal, truncation). Quote the NPC text.
-2. Separate signal from noise. Use the Wilson intervals and the paired McNemar p-value in the report; with tens of
+2. Separate signal from noise. Use the paired sign-test p-value in the report (it counts each case once) and the Wilson
+   intervals, which treat repeats as independent and so run narrow; with tens of
    trials a few points of pass rate is not a difference. Say how many more trials would settle it.
 3. Check the decision against the rule in ADR-0004 (or ADR-0003 for retrieval): gates, then the quality bar,
    then cost. Flag any reading that would need a threshold change after the fact.

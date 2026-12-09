@@ -42,5 +42,6 @@ case runs `--repeats` times, because a single sample per case hides flaky behavi
 ## Reading a dialogue report
 
 Read the failures first. Pass rates come with 95 % Wilson intervals; with a few dozen trials per model, a 5-point
-difference is usually noise, which is why the rule uses a paired McNemar test. `--offline` runs a scripted fake
+difference is usually noise, which is why the rule uses a paired sign test over cases. The intervals treat
+every trial as independent, so with repeats they are narrower than the truth; the sign test counts each case once. `--offline` runs a scripted fake
 model to check the harness. Its numbers describe no model.

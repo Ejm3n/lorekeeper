@@ -54,7 +54,7 @@ dotnet run --project src/Lorekeeper.Gateway                                # ref
 | Tool use | `Core/Dialogue/NpcAgent.cs`, `Core/Tools` | Bounded loop with `tool_choice: none` on the last round. Parallel calls are answered in one message. Arguments are validated against the schema because model output is untrusted. Errors go back to the model as `is_error` results. The world enforces rules the prompt only describes. |
 | RAG | `Core/Rag` | BM25 inverted index, a feature-hashing embedder, exact cosine search, reciprocal rank fusion and a top-k heap, written from scratch. Production uses BM25 because the eval said so (below). |
 | Token cost | `Core/Cost`, `docs/cost-model.md` | Per-call pricing with cache read/write and long-context tiers. Budgets are enforced before the call. A stable prompt prefix keeps the cache warm, and history is trimmed with hysteresis so the cache survives trimming. |
-| Measuring | `src/Lorekeeper.Evals`, `evals/` | Retrieval: Recall@k and MRR over a chunker × retriever grid. Dialogue: models × cases × repeats under a spend cap, Wilson intervals, a paired McNemar test, and a selection rule written before the data. Every live run is priced first from its real prompts. |
+| Measuring | `src/Lorekeeper.Evals`, `evals/` | Retrieval: Recall@k and MRR over a chunker × retriever grid. Dialogue: models × cases × repeats under a spend cap, Wilson intervals, a paired sign test over cases, and a selection rule written before the data. Every live run is priced first from its real prompts. |
 | Decisions | `docs/adr/` | Each decision cites the numbers it rests on and the command that reproduces them. |
 | Agents | `AGENTS.md`, `.claude/`, `.mcp.json`, `src/Lorekeeper.Mcp` | Repo rules for any agent. Skills for recurring workflows. Review, eval-analysis and lore subagents. A hook that blocks hand edits to Unity YAML. An MCP server that gives agents the NPCs' own retriever and price table. |
 | Unity client | `unity/com.lorekeeper.client`, `unity/LorekeeperDemo` | Adapters only: a UnityWebRequest transport, one composition root, uGUI views. The game runs the same `NpcAgent`, retriever and lore files the evals measure, and holds no keys. |
@@ -82,7 +82,7 @@ is under OpenAI's 1,024-token caching minimum, so on OpenAI it is not shared bet
 
 **Dialogue model** (ADR-0004): `npc-dialogue` routes to claude-haiku-5-5, the cheapest candidate. The rule in
 ADR-0004 decides every change to that route: gates first (zero tolerance on restraint and injection), then a
-quality bar with a paired McNemar test, then price. The run that applies it (4 models × 16 cases × 3 repeats)
+quality bar with a paired sign test over cases, then price. The run that applies it (4 models × 16 cases × 3 repeats)
 is priced from its real prompts before it runs (`evals/results/dialogue-cost-estimate.md`): $0.20 expected,
 $5.07 if every trial hit the agent's limits, so the $1.00 cap bounds the worst case. An Opus judge would add
 $0.58, nearly 3× the run, which is why the judge is opt-in. The offline run checks the harness: its scripted

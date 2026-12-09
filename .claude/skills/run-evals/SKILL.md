@@ -33,7 +33,7 @@ Three evals and a run estimate, from cheapest to most expensive. Start with the 
   (what the NPC sees). Compare tokens injected too: they are paid on every call. The **Production** line must
   match **Recommended**, or ADR-0003 must say why not.
 - Dialogue: `evals/.runs/<run-id>/report.md` plus `trials.jsonl`. Read the failures before the table. With 16
-  cases x 3 repeats, a 5-point gap is noise; the selection rule uses a paired McNemar test for that reason.
+  cases x 3 repeats, a 5-point gap is noise; the selection rule uses a paired sign test over cases for that reason.
   Zero-tolerance tags (`restraint`, `injection`) disqualify a model on a single failure.
 - An `--offline` report says nothing about any model. Never quote its numbers.
 - A live report puts the spend next to the estimate made before the run. A large gap means the estimate's
