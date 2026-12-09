@@ -39,7 +39,9 @@ Vendor SDKs and API keys live only on the gateway.
   `config/pricing.json` fails instead of being treated as free.
 - **The prompt prefix is stable.** The system prompt and tool definitions must be byte-identical across calls
   (no timestamps, nothing in hash order, tool enums list the whole catalog). History is trimmed only at the
-  front and only in whole exchanges. This keeps the prompt cache warm and keeps signed thinking blocks valid.
+  front and only in whole exchanges, which keeps the prompt cache warm. A signed thinking block is bound to
+  everything sent before it, so a trim invalidates the blocks still in the window; `ConversationHistory` leaves
+  them out after a trim. Never edit, reorder or remove a message in the middle of the history.
 - **Model output is untrusted.** Tool calls are validated against their schema before they run, the world
   enforces its own rules, and player text is escaped before it goes into the prompt.
 - **Decide by numbers.** A retrieval change reruns the retrieval eval and updates `evals/results/retrieval.md`

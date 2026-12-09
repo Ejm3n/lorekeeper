@@ -14,7 +14,16 @@ namespace Lorekeeper.Core.Dialogue
     /// until it is down to <c>trimToRatio * maxTokens</c>: one cache miss buys many turns of stable prefix,
     /// instead of a miss on every turn that a one-exchange sliding window would cause.
     /// </para>
+    /// <para>
     /// Exchanges are dropped whole, so a tool call is never separated from its tool result.
+    /// </para>
+    /// <para>
+    /// Signed reasoning (<see cref="OpaqueBlock"/>) is bound to everything sent before it, so dropping earlier
+    /// exchanges invalidates every reasoning block still in the window, and a provider that checks the binding
+    /// rejects the request. When the window start moves, the reasoning of every message already appended leaves
+    /// the window; messages appended later keep theirs, since they were produced after the move. A trim already
+    /// costs a cache miss, so this costs nothing more.
+    /// </para>
     /// </summary>
     public sealed class ConversationHistory
     {
@@ -23,6 +32,9 @@ namespace Lorekeeper.Core.Dialogue
         private readonly double _trimToRatio;
         private readonly List<ChatMessage> _messages = new List<ChatMessage>();
         private int _windowStart;
+
+        // Messages before this index were sent with an earlier window start, so their reasoning is no longer valid.
+        private int _reasoningValidFrom;
 
         public ConversationHistory(ITokenEstimator tokens, int maxTokens, double trimToRatio = 0.6)
         {
@@ -44,7 +56,8 @@ namespace Lorekeeper.Core.Dialogue
 
         public IReadOnlyList<ChatMessage> Window()
         {
-            var sizes = _messages.Skip(_windowStart).Select(Estimate).ToList();
+            var window = View();
+            var sizes = window.Select(Estimate).ToList();
             var total = sizes.Sum();
             if (total > _maxTokens)
             {
@@ -70,11 +83,13 @@ namespace Lorekeeper.Core.Dialogue
                 if (start != _windowStart)
                 {
                     _windowStart = start;
+                    _reasoningValidFrom = _messages.Count;
                     Trims++;
+                    window = View();
                 }
             }
 
-            return _messages.Skip(_windowStart).ToList();
+            return window;
         }
 
         internal int Estimate(ChatMessage message)
@@ -100,6 +115,26 @@ namespace Lorekeeper.Core.Dialogue
             }
 
             return total;
+        }
+
+        /// <summary>The messages from the window start, without the reasoning an earlier trim invalidated.</summary>
+        private List<ChatMessage> View()
+        {
+            var view = new List<ChatMessage>(_messages.Count - _windowStart);
+            for (var i = _windowStart; i < _messages.Count; i++)
+            {
+                view.Add(i < _reasoningValidFrom ? WithoutReasoning(_messages[i]) : _messages[i]);
+            }
+
+            return view;
+        }
+
+        private static ChatMessage WithoutReasoning(ChatMessage message)
+        {
+            var kept = message.Content.Where(b => !(b is OpaqueBlock)).ToList();
+
+            // A message cannot be empty, so one that is nothing but reasoning stays as it is.
+            return kept.Count == message.Content.Count || kept.Count == 0 ? message : new ChatMessage(message.Role, kept);
         }
 
         private int NextExchangeStart(int from)

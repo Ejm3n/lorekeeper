@@ -77,6 +77,54 @@ public class ConversationHistoryTests
         Assert.That(next[0], Is.SameAs(first));
         Assert.That(history.Trims, Is.EqualTo(1));
     }
+
+    private static void AddReasonedExchange(ConversationHistory history, int n)
+    {
+        history.Append(ChatMessage.User(new string('u', 40) + n));
+        history.Append(new ChatMessage(ChatRole.Assistant, [Thinking("sig" + n), new TextBlock(new string('a', 40) + n)]));
+    }
+
+    private static OpaqueBlock Thinking(string signature) =>
+        new("anthropic", "thinking", new Dictionary<string, string> { ["thinking"] = string.Empty, ["signature"] = signature });
+
+    private static string[] Signatures(IEnumerable<ChatMessage> window) =>
+        window.SelectMany(m => m.Content).OfType<OpaqueBlock>().Select(b => b.Fields["signature"]).ToArray();
+
+    [Test]
+    public void Reasoning_is_replayed_unchanged_while_the_window_start_stays()
+    {
+        var history = new ConversationHistory(new CharTokenEstimator(), maxTokens: 10_000);
+        AddReasonedExchange(history, 0);
+        AddReasonedExchange(history, 1);
+
+        Assert.That(Signatures(history.Window()), Is.EqualTo(new[] { "sig0", "sig1" }));
+    }
+
+    [Test]
+    public void A_trim_drops_the_reasoning_it_invalidated_and_keeps_reasoning_produced_after_it()
+    {
+        var history = new ConversationHistory(new CharTokenEstimator(), maxTokens: 300);
+        for (var i = 0; i < 6; i++)
+        {
+            AddReasonedExchange(history, i);
+        }
+
+        var trimmed = history.Window();
+        AddReasonedExchange(history, 6);
+        var next = history.Window();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(history.Trims, Is.EqualTo(1));
+            Assert.That(Signatures(trimmed), Is.Empty, "every block still in the window was bound to the dropped exchanges");
+            Assert.That(trimmed.Where(m => m.Role == ChatRole.Assistant).Select(m => m.Content.Single()), Has.All.TypeOf<TextBlock>());
+            Assert.That(Signatures(next), Is.EqualTo(new[] { "sig6" }), "reasoning produced after the trim is bound to the new window");
+            Assert.That(next.Take(trimmed.Count).Select(Rendered), Is.EqualTo(trimmed.Select(Rendered)), "the new prefix stays byte-stable");
+        });
+    }
+
+    private static string Rendered(ChatMessage message) =>
+        string.Join("|", message.Content.Select(b => b is TextBlock t ? t.Text : b.GetType().Name));
 }
 
 public class NpcAgentTests

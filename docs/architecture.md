@@ -60,10 +60,15 @@ The bill depends on these, so they are tested:
    an NPC has right now.
 3. **History is append-only, except trimming at the front in whole exchanges.** Trimming goes down to 60 % of
    the window, not just under the limit, so the next several turns reuse the same prefix instead of shifting
-   it every turn. Removing from the front is also the only edit that keeps signed thinking blocks valid on
-   models that check the conversation prefix.
-4. **Lore stays in the turn it was retrieved for.** Stripping it from old turns would save tokens but would
-   rewrite the middle of the history, which breaks both of the points above.
+   it every turn.
+4. **A trim also drops the reasoning it invalidated.** A signed thinking block is bound to everything sent before
+   it, so removing earlier exchanges invalidates every thinking block still in the window, and models that check
+   the binding (Anthropic's 5.x models, Haiku 5.5 included) reject the request with a 400. Removing a leading run
+   of thinking blocks, or all of them, is allowed. So when the window start moves, `ConversationHistory` leaves
+   out the reasoning of every message appended before the move and keeps the reasoning produced after it. The
+   trim has already cost a cache miss, so this costs nothing more.
+5. **Lore stays in the turn it was retrieved for.** Stripping it from old turns would save tokens but would
+   rewrite the middle of the history, which breaks the cache and every later thinking block.
 
 ## Failure handling
 
