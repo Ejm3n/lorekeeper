@@ -32,7 +32,7 @@ Requires the .NET 9 SDK. Nothing below needs an API key.
 
 ```sh
 dotnet build Lorekeeper.sln
-dotnet test tests/Lorekeeper.Tests                                        # 80 tests
+dotnet test tests/Lorekeeper.Tests                                        # 85 tests
 dotnet run --project src/Lorekeeper.Evals -- retrieval --min-recall3 0.90  # retrieval quality, CI gate
 dotnet run --project src/Lorekeeper.Evals -- cost                          # cost per conversation by model
 dotnet run --project src/Lorekeeper.Evals -- dialogue --offline            # dialogue eval harness, fake model
